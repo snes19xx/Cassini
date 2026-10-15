@@ -371,19 +371,34 @@ export default function App() {
 
       <header className={styles.header}>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>CASSINI</h1>
+          <h1 className={styles.title}>
+            Cassini <span className={styles.subtitle}>/ Mission to Saturn</span>
+          </h1>
           <p className={styles.attribution}>
-            SOURCES: <strong className={styles.nasa}>NASA</strong> ·{" "}
-            <strong className={styles.esa}>ESA</strong> ·{" "}
-            <strong className={styles.jpl}>JPL</strong> ·{" "}
-            <a
-              href="https://github.com/snes19xx"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={styles.snesLink}
+            <svg
+              className={styles.leader}
+              width="28"
+              height="16"
+              viewBox="0 0 28 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1"
+              aria-hidden="true"
             >
-              BY SNES
-            </a>
+              <path d="M1 0v10h26" />
+              <circle cx="27" cy="10" r="1.5" fill="currentColor" />
+            </svg>
+            <span>
+              sources: NASA, ESA, JPL{" "}
+              <a
+                href="https://github.com/snes19xx"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.snesLink}
+              >
+                [by snes]
+              </a>
+            </span>
           </p>
         </div>
 

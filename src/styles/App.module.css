@@ -38,46 +38,43 @@
 .title {
   font-size: var(--text-22);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-07);
-  text-transform: uppercase;
   color: var(--color-fg);
   line-height: 1;
+}
+
+.subtitle {
+  font-weight: var(--weight-regular);
+  color: var(--color-fg-muted);
+  opacity: 0.8;
 }
 
 .root[data-theme="editorial"] .title {
   font-family: var(--font-display);
   font-weight: 700;
-  text-transform: none;
-  letter-spacing: 0.15em;
 }
 
+.root[data-theme="editorial"] .subtitle {
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* Leader line from under the title, like the part callouts in the scene. */
 .attribution {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 10px;
   font-size: var(--text-9);
-  letter-spacing: var(--tracking-04);
   color: var(--color-fg-muted);
-  text-transform: uppercase;
 }
 
-.attribution strong {
-  font-weight: var(--weight-semibold);
-}
-
-.nasa {
-  color: #57a497;
-}
-
-.esa {
-  color: #5a7c98;
-}
-
-.jpl {
-  color: #9b404d;
+.leader {
+  flex: none;
 }
 
 .snesLink {
-  color: #b8c0b0;
+  color: var(--color-fg);
   text-decoration: none;
-  font-weight: var(--weight-semibold);
 }
 
 .snesLink:hover {
@@ -561,20 +558,9 @@
   color: rgba(27, 39, 51, 0.75);
 }
 
-.root[data-theme="space"][data-terminal] .nasa {
-  color: #1f6b5d;
-}
-
-.root[data-theme="space"][data-terminal] .esa {
-  color: #2d5170;
-}
-
-.root[data-theme="space"][data-terminal] .jpl {
-  color: #7d2130;
-}
-
+.root[data-theme="space"][data-terminal] .subtitle,
 .root[data-theme="space"][data-terminal] .snesLink {
-  color: rgba(27, 39, 51, 0.72);
+  color: #1b2733;
 }
 
 .root[data-theme="space"][data-terminal] .viewSwitcher {
