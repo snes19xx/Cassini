@@ -8,16 +8,28 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useMissionStore } from "../../../../store/missionStore";
-import { isOrbitalTableau } from "../../data/missionConstants";
+import {
+  FULL_MISSION_SECONDS,
+  isOrbitalTableau,
+} from "../../data/missionConstants";
 import { DEFAULT_TABLEAU_FOV, getActiveTableau } from "../../data/tableaus";
+import { missionToDisplay } from "../../lib/tRemap";
 import { useTransitionStore } from "../../lib/useTransitionStore";
-import { ringDiveStateRef } from "../../Spacecraft";
 import { chaseCameraPose } from "../lib/chaseCamera";
+import type { RingDiveSample } from "../lib/finaleOrbit";
+import { getRingDiveSample } from "../lib/ringDiveTrajectory";
+import { getSwingAroundSample } from "../lib/swingAroundTrajectory";
 
 const CHASE_FWD_DAMP = 3;
 const BLEND_IN_MS = 1500;
-// Arriving from THREE CRESCENTS is a long ease out of its telephoto pose.
-const ENTRY_BLEND_MS = 2800;
+// Arriving by scrub or playback from THREE CRESCENTS eases out of its
+// telephoto pose. A timeline jump cuts straight to the chase instead.
+const ENTRY_BLEND_MS = 1600;
+// The aim settles on Cassini this many times faster than the camera moves,
+// so the craft is framed early and the move reads as a dolly, not a pan.
+const BLEND_AIM_LEAD = 2.2;
+// Longest frame the blend clock will count, so a stall can't skip the ease.
+const BLEND_MAX_STEP_MS = 1000 / 30;
 const POV_FORWARD = 2;
 const POV_LOOK_FORWARD = 60;
 const POV_LOOK_SENS = 0.003; // rad per pixel dragged
@@ -27,6 +39,37 @@ const DEFAULT_UP = new THREE.Vector3(0, 1, 0);
 const _lookTarget = new THREE.Vector3();
 const _povDir = new THREE.Vector3();
 const _povRight = new THREE.Vector3();
+const _toOffset = new THREE.Vector3();
+const _offsetDir = new THREE.Vector3();
+const _upBlend = new THREE.Vector3();
+const _swing = new THREE.Quaternion();
+const IDENTITY_QUAT = new THREE.Quaternion();
+const _sample: RingDiveSample = {
+  position: new THREE.Vector3(),
+  velocity: new THREE.Vector3(1, 0, 0),
+};
+
+function smootherstep(x: number): number {
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+
+function logLerp(a: number, b: number, e: number): number {
+  return Math.exp(
+    THREE.MathUtils.lerp(
+      Math.log(Math.max(a, 1e-3)),
+      Math.log(Math.max(b, 1e-3)),
+      e,
+    ),
+  );
+}
+
+function tanFovLerp(a: number, b: number, e: number): number {
+  const ta = Math.tan(THREE.MathUtils.degToRad(a / 2));
+  const tb = Math.tan(THREE.MathUtils.degToRad(b / 2));
+  return THREE.MathUtils.radToDeg(
+    2 * Math.atan(THREE.MathUtils.lerp(ta, tb, e)),
+  );
+}
 
 // Drives the camera outright while an orbital tableau is active and mode
 // is thirdPerson; hands off cleanly otherwise.
@@ -47,13 +90,17 @@ export function RingDiveCameraDriver() {
   // Damped heading, and its last usable horizontal part.
   const chaseFwdRef = useRef(new THREE.Vector3());
   const chaseLevelRef = useRef(new THREE.Vector3(1, 0, 0));
-  // Pose the camera held when this driver took over, eased out of.
-  const blendStartMsRef = useRef(-Infinity);
+  // Pose the camera held when this driver took over, eased out of. The
+  // offset is relative to Cassini so the craft's own motion isn't blended.
+  const blendElapsedMsRef = useRef(Infinity);
   const blendMsRef = useRef(BLEND_IN_MS);
   const blendFromFovRef = useRef(DEFAULT_TABLEAU_FOV);
-  const blendFromPosRef = useRef(new THREE.Vector3());
+  const blendFromOffsetRef = useRef(new THREE.Vector3());
   const blendFromTargetRef = useRef(new THREE.Vector3());
   const blendFromUpRef = useRef(new THREE.Vector3(0, 1, 0));
+  // Last frame's t and reset nonce, to tell a scrub or jump from playback.
+  const lastTRef = useRef<number | null>(null);
+  const lastNonceRef = useRef(useMissionStore.getState().cameraResetNonce);
   const tableauId = useMissionStore((s) => getActiveTableau(s.currentT).id);
 
   // A mode or tableau change drops the grab-to-take-over state, unless it's
@@ -141,9 +188,30 @@ export function RingDiveCameraDriver() {
   }, [gl]);
 
   useFrame((_, delta) => {
-    const t = useMissionStore.getState().currentT;
+    const store = useMissionStore.getState();
+    const t = store.currentT;
+    const lastT = lastTRef.current;
+    lastTRef.current = t;
+    // Playback moves display time by at most one clamped frame's worth;
+    // anything more is a scrub or seek.
+    const playStep = store.isPlaying
+      ? (Math.min(delta, 0.1) * store.playbackSpeed) / FULL_MISSION_SECONDS
+      : 0;
+    const seeked =
+      lastT !== null &&
+      Math.abs(missionToDisplay(t) - missionToDisplay(lastT)) >
+        playStep * 1.5 + 1e-7;
+    const jumped = store.cameraResetNonce !== lastNonceRef.current;
+    lastNonceRef.current = store.cameraResetNonce;
     const tableau = getActiveTableau(t);
     const isOrbital = isOrbitalTableau(tableau.id);
+    // A jump (timeline label, reset) is a fresh start: drop any grab and
+    // pov look-around, and cut to the chase rather than easing in.
+    if (jumped && isOrbital) {
+      userInteractedRef.current = false;
+      povYawRef.current = 0;
+      povPitchRef.current = 0;
+    }
     const isWide = finaleCameraMode === "wide";
     const flyingPhase = useTransitionStore.getState().phase === "flying";
 
@@ -187,27 +255,35 @@ export function RingDiveCameraDriver() {
 
     const snapChase = !wasActiveRef.current || modeChanged;
     if (!wasActiveRef.current) savedUpRef.current.copy(camera.up);
+    // Sampled here rather than read off Spacecraft's shared ref: Spacecraft
+    // mounts behind a Suspense and its frame runs after this one, so the ref
+    // is a frame old, and on the first orbital frame it's from the last visit.
+    if (tableau.id === "finale_swing_around") getSwingAroundSample(t, _sample);
+    else getRingDiveSample(t, _sample);
+    const pos = _sample.position;
+    const fwd = _sample.velocity;
     if (snapChase) {
-      blendStartMsRef.current = performance.now();
+      blendElapsedMsRef.current = 0;
       blendMsRef.current = wasActiveRef.current ? BLEND_IN_MS : ENTRY_BLEND_MS;
       blendFromFovRef.current =
         camera instanceof THREE.PerspectiveCamera
           ? camera.fov
           : DEFAULT_TABLEAU_FOV;
-      blendFromPosRef.current.copy(camera.position);
-      blendFromUpRef.current.copy(camera.up);
-      if (controls?.target) {
-        blendFromTargetRef.current.copy(controls.target);
-      } else {
-        camera.getWorldDirection(blendFromTargetRef.current);
-        blendFromTargetRef.current.multiplyScalar(100).add(camera.position);
+      blendFromOffsetRef.current.copy(camera.position).sub(pos);
+      if (controls?.target) blendFromTargetRef.current.copy(controls.target);
+      else {
+        blendFromTargetRef.current
+          .set(0, 0, -100)
+          .applyQuaternion(camera.quaternion)
+          .add(camera.position);
       }
+      blendFromUpRef.current.copy(camera.up);
+    } else {
+      blendElapsedMsRef.current += Math.min(delta * 1000, BLEND_MAX_STEP_MS);
     }
+    if (jumped) blendElapsedMsRef.current = Infinity;
     wasActiveRef.current = true;
     camera.up.copy(DEFAULT_UP);
-
-    const pos = ringDiveStateRef.position;
-    const fwd = ringDiveStateRef.velocity;
 
     if (isPov) {
       camera.position.copy(pos).addScaledVector(fwd, POV_FORWARD);
@@ -229,7 +305,8 @@ export function RingDiveCameraDriver() {
         .addScaledVector(_povDir, POV_LOOK_FORWARD);
     } else {
       const chaseFwd = chaseFwdRef.current;
-      if (snapChase) {
+      // After a scrub the heading is a new one, not a turn to ease into.
+      if (snapChase || seeked || jumped) {
         chaseFwd.copy(fwd);
       } else {
         const k = 1 - Math.exp(-CHASE_FWD_DAMP * Math.min(delta, 0.1));
@@ -247,20 +324,37 @@ export function RingDiveCameraDriver() {
     }
 
     const fov = tableau.camera.fov ?? DEFAULT_TABLEAU_FOV;
-    const b =
-      (performance.now() - blendStartMsRef.current) / blendMsRef.current;
-    const e = b < 1 ? b * b * (3 - 2 * b) : 1;
-    if (e < 1) {
-      camera.position.lerpVectors(blendFromPosRef.current, camera.position, e);
-      _lookTarget.lerpVectors(blendFromTargetRef.current, _lookTarget, e);
-      camera.up.lerpVectors(blendFromUpRef.current, camera.up, e);
-      if (camera.up.lengthSq() < 1e-6) camera.up.copy(DEFAULT_UP);
-      camera.up.normalize();
+    const b = blendElapsedMsRef.current / blendMsRef.current;
+    if (b < 1) {
+      // Swing the offset from Cassini round to the chase offset, with its
+      // length in log space so the approach slows as it closes. The aim and
+      // roll lead, so Cassini is centred well before the camera arrives.
+      const e = smootherstep(Math.max(0, b));
+      const ea = smootherstep(Math.min(1, Math.max(0, b) * BLEND_AIM_LEAD));
+      _toOffset.copy(camera.position).sub(pos);
+      const fromOffset = blendFromOffsetRef.current;
+      const fromLen = fromOffset.length();
+      const toLen = _toOffset.length();
+      if (fromLen > 1e-6 && toLen > 1e-6) {
+        _offsetDir.copy(fromOffset).divideScalar(fromLen);
+        _swing.setFromUnitVectors(_offsetDir, _toOffset.divideScalar(toLen));
+        _swing.slerpQuaternions(IDENTITY_QUAT, _swing, e);
+        _offsetDir.applyQuaternion(_swing);
+        camera.position
+          .copy(pos)
+          .addScaledVector(_offsetDir, logLerp(fromLen, toLen, e));
+      } else {
+        camera.position.copy(pos).add(_toOffset.lerp(fromOffset, 1 - e));
+      }
+      _lookTarget.lerpVectors(blendFromTargetRef.current, _lookTarget, ea);
+      _upBlend.lerpVectors(blendFromUpRef.current, camera.up, ea);
+      if (_upBlend.lengthSq() > 1e-8) camera.up.copy(_upBlend.normalize());
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.fov = tanFovLerp(blendFromFovRef.current, fov, e);
+      }
+    } else if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = fov;
     }
-    if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = THREE.MathUtils.lerp(blendFromFovRef.current, fov, e);
-    }
-
     if (controls?.target) controls.target.copy(_lookTarget);
     camera.lookAt(_lookTarget);
     if (camera instanceof THREE.PerspectiveCamera) {

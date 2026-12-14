@@ -1,7 +1,7 @@
 // src/scenes/cassini/finale/parts/PrewarmTerminal.tsx
 //
-// Idle-time shader pre-warm for the terminal subtree, so the ~1s compile
-// stall on SATURN'S ATMOSPHERE entry pays at browser idle instead.
+// Idle-time shader pre-warm for the finale subtrees, so the compile stalls
+// on SWING AROUND and SATURN'S ATMOSPHERE entry pay at browser idle instead.
 
 import { Trail } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -20,7 +20,9 @@ import { getActiveTableau } from "../../data/tableaus";
 import { createTerminalDeckMaterial } from "../../parts/SaturnBody";
 import { CassiniTrail } from "./CassiniTrail";
 import { RingBackdrop } from "./RingBackdrop";
+import { RingParticleField } from "./RingParticleField";
 import { SkyDome } from "./SkyDome";
+import { VolumetricRings } from "./VolumetricRings";
 
 let warmed = false;
 
@@ -113,6 +115,9 @@ export function PrewarmTerminal() {
 
   const [phase, setPhase] = useState<Phase>(warmed ? "done" : "pending");
   const groupRef = useRef<THREE.Group>(null);
+  // The orbital finale draws straight to the screen, not through the
+  // composer, so its programs are keyed without a render target.
+  const orbitalGroupRef = useRef<THREE.Group>(null);
   const compiledRef = useRef(false);
   const warmFramesRef = useRef(0);
   const warmStartMsRef = useRef(0);
@@ -156,6 +161,7 @@ export function PrewarmTerminal() {
     if (phase !== "warming") return;
     let cancelled = false;
     const group = groupRef.current;
+    const orbitalGroup = orbitalGroupRef.current;
     warmStartMsRef.current = performance.now();
     // Stands in for the composer's HalfFloat buffer; only its being a
     // non-XR target matters to the program key.
@@ -164,6 +170,12 @@ export function PrewarmTerminal() {
     });
     (async () => {
       try {
+        if (orbitalGroup) {
+          await withBudget(
+            gl.compileAsync(orbitalGroup, camera, scene),
+            COMPILE_BUDGET_MS,
+          );
+        }
         if (group) {
           await withBudget(
             compileForComposer(gl, composerTarget, group, camera, scene),
@@ -224,19 +236,25 @@ export function PrewarmTerminal() {
   if (phase !== "warming") return null;
 
   return (
-    <group ref={groupRef} visible={false}>
-      <SkyDome />
-      <RingBackdrop />
-      <CassiniTrail />
-      <mesh material={deckMaterial}>
-        <sphereGeometry args={[1, 8, 4]} />
-      </mesh>
-      <Trail width={1} color="#ffffff" length={2} decay={1} local={false}>
-        <mesh>
-          <sphereGeometry args={[0.1, 6, 6]} />
-          <meshBasicMaterial transparent depthWrite={false} />
+    <>
+      <group ref={orbitalGroupRef} visible={false}>
+        <VolumetricRings />
+        <RingParticleField />
+      </group>
+      <group ref={groupRef} visible={false}>
+        <SkyDome />
+        <RingBackdrop />
+        <CassiniTrail />
+        <mesh material={deckMaterial}>
+          <sphereGeometry args={[1, 8, 4]} />
         </mesh>
-      </Trail>
-    </group>
+        <Trail width={1} color="#ffffff" length={2} decay={1} local={false}>
+          <mesh>
+            <sphereGeometry args={[0.1, 6, 6]} />
+            <meshBasicMaterial transparent depthWrite={false} />
+          </mesh>
+        </Trail>
+      </group>
+    </>
   );
 }

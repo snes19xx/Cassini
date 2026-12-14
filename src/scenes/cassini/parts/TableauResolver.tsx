@@ -81,7 +81,6 @@ function GlobalSaturn({ renderMode }: { renderMode: string }) {
   const liveScaleRef = useRef(0);
   const liveVisible = useRef(false);
   const lastTabIdRef = useRef<string | null>(null);
-  const tabEnterAtMsRef = useRef(0);
   const cameraResetNonce = useMissionStore((s) => s.cameraResetNonce);
   const lastNonceRef = useRef(cameraResetNonce);
   // True while a traverse is holding the outgoing backdrop in place.
@@ -106,7 +105,6 @@ function GlobalSaturn({ renderMode }: { renderMode: string }) {
         lastTabIdRef.current = tab.id;
         wasHoldingRef.current = true;
         lastNonceRef.current = cameraResetNonce;
-        tabEnterAtMsRef.current = 0;
         groupRef.current.position.copy(crossing.pos);
         liveScaleRef.current = crossing.scale;
         groupRef.current.scale.setScalar(Math.max(0.00001, crossing.scale));
@@ -125,11 +123,12 @@ function GlobalSaturn({ renderMode }: { renderMode: string }) {
       wasHoldingRef.current = false;
       if (tabChanged || crossingEnded) {
         lastTabIdRef.current = tab.id;
-        // Only arm the hide-gate if the position actually moved.
+        // A visible Saturn that changes seat takes its new size in the same
+        // frame, so it never shows at the old scale in the new spot.
         const posSnapped =
           groupRef.current.position.distanceToSquared(target.pos) > 1e-6;
-        if (posSnapped && !crossingEnded) {
-          tabEnterAtMsRef.current = performance.now();
+        if (posSnapped && !crossingEnded && liveScaleRef.current > 0.001) {
+          liveScaleRef.current = target.visible ? target.scale : 0;
         }
         groupRef.current.position.copy(target.pos);
         // Orientation snaps with position, never damped.
@@ -149,7 +148,6 @@ function GlobalSaturn({ renderMode }: { renderMode: string }) {
           tab.id === TITAN_TABLEAU_ID
         ) {
           liveScaleRef.current = target.scale;
-          tabEnterAtMsRef.current = 0;
         }
       }
       // Detect JUMP-TO / RESET (instant-snap path)
@@ -162,9 +160,7 @@ function GlobalSaturn({ renderMode }: { renderMode: string }) {
           (target.rotDeg[1] * Math.PI) / 180,
           (target.rotDeg[2] * Math.PI) / 180,
         );
-        // Push the enter timestamp back so the gate below is satisfied
-        // immediately.
-        tabEnterAtMsRef.current = 0;
+        liveScaleRef.current = target.visible ? target.scale : 0;
       }
 
       // The roll animates across the whole window; it can't wait for the tabChanged snap above.
@@ -177,13 +173,7 @@ function GlobalSaturn({ renderMode }: { renderMode: string }) {
         );
       }
 
-      // for the first ~100 ms after a natural tableau
-      // change, hold scale at 0 so the just-snapped position can't peek
-      // through the curtain's ramp-up. JUMP-TO skips this (nonceChanged
-      // above resets tabEnterAtMsRef to 0 so sinceEnter is huge).
-      const sinceEnterMs = performance.now() - tabEnterAtMsRef.current;
-      const dampTarget =
-        sinceEnterMs < 100 ? 0 : target.visible ? target.scale : 0;
+      const dampTarget = target.visible ? target.scale : 0;
 
       if (inArrival && dampTarget > 0) {
         // Saturn never grows during arrival.
