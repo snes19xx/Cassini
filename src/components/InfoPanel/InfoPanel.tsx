@@ -16,6 +16,11 @@ import {
   getActiveTableau,
   getBodyContentId,
 } from "@/scenes/cassini/data/tableaus";
+import {
+  earthRangeMkm,
+  missionSpeed,
+  type MissionSpeed,
+} from "@/scenes/cassini/lib/missionSpeed";
 import { FinaleTelemetryBlock } from "@/scenes/cassini/finale/parts/FinaleTelemetryBlock";
 import { useThrottledMissionT } from "@/hooks/useThrottledMissionT";
 import { useMissionStore } from "@/store/missionStore";
@@ -64,25 +69,6 @@ function Stat({ label, value }: StatProps) {
       <span className={styles.statValue}>{value}</span>
     </div>
   );
-}
-
-function earthSaturnDistanceMkm(t: number): number {
-  const base = 1327 + (t - 0.337) * 350;
-  const wobble = Math.sin(t * Math.PI * 1.8) * 120;
-  return Math.max(800, Math.min(1700, base + wobble));
-}
-
-function approxVelocity(t: number): number {
-  if (t < 0.05) return 17 + t * 20 * 20;
-  if (t < 0.12) return 37 - (t - 0.05) * 50;
-  if (t < 0.26) return 33 + (t - 0.12) * 15;
-  if (t < 0.33) return 35 - (t - 0.26) * 350;
-  if (t < 0.337) return 10 + (t - 0.33) * 2900;
-  if (t < 0.4) return 30 - (t - 0.337) * 60;
-  const orbitPhase = ((t - 0.4) * 24) % 1;
-  const baseV = 12 + Math.sin(orbitPhase * Math.PI) * 16;
-  if (t < 0.98) return baseV;
-  return baseV + (t - 0.98) * 120;
 }
 
 // Slides to keep the active event visible when a body has more than this.
@@ -183,9 +169,9 @@ export function InfoPanel() {
         ),
       )
     : null;
-  const distanceMkm = earthSaturnDistanceMkm(currentT);
+  const distanceMkm = earthRangeMkm(currentT);
   const lightDelaySec = (distanceMkm * 1e6) / 299792;
-  const velocityKms = approxVelocity(currentT);
+  const speed = missionSpeed(currentT);
 
   const isCruise = currentT < SOI_BURN_T_START;
   const isHuygensWindow = currentT >= 0.361 && currentT <= 0.42;
@@ -260,7 +246,7 @@ export function InfoPanel() {
         /* No body content yet: single spacecraft page, no pagination */
         <SpacecraftSection
           state={state}
-          velocityKms={velocityKms}
+          speed={speed}
           distanceMkm={distanceMkm}
           lightDelaySec={lightDelaySec}
           isCruise={isCruise}
@@ -287,7 +273,7 @@ export function InfoPanel() {
           ) : (
             <SpacecraftSection
               state={state}
-              velocityKms={velocityKms}
+              speed={speed}
               distanceMkm={distanceMkm}
               lightDelaySec={lightDelaySec}
               isCruise={isCruise}
@@ -352,7 +338,7 @@ function BodySection({
 
 function SpacecraftSection({
   state,
-  velocityKms,
+  speed,
   distanceMkm,
   lightDelaySec,
   isCruise,
@@ -361,7 +347,7 @@ function SpacecraftSection({
   currentT,
 }: {
   state: ReturnType<typeof stateAt>;
-  velocityKms: number;
+  speed: MissionSpeed;
   distanceMkm: number;
   lightDelaySec: number;
   isCruise: boolean;
@@ -373,14 +359,25 @@ function SpacecraftSection({
     <>
       <div className={styles.sectionLabel}>Navigation</div>
       <div className={styles.statGrid}>
-        <Stat label="Velocity" value={`${velocityKms.toFixed(1)} km/s`} />
+        <Stat
+          label="Velocity"
+          value={`${speed.kms.toFixed(1)} km/s vs ${speed.frame}`}
+        />
         <Stat
           label="Earth distance"
-          value={`${(distanceMkm / 1000).toFixed(2)} bn km`}
+          value={
+            distanceMkm < 100
+              ? `${distanceMkm.toFixed(1)} mn km`
+              : `${(distanceMkm / 1000).toFixed(2)} bn km`
+          }
         />
         <Stat
           label="Light delay"
-          value={`${(lightDelaySec / 60).toFixed(1)} min`}
+          value={
+            lightDelaySec < 60
+              ? `${lightDelaySec.toFixed(0)} s`
+              : `${(lightDelaySec / 60).toFixed(1)} min`
+          }
         />
       </div>
 
