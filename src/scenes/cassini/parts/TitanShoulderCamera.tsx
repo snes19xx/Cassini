@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { getActiveTableau } from "../data/tableaus";
 import { cassiniWorldPos } from "../lib/cassiniAnchor";
 import { getHuygensPos } from "../lib/huygensDescent";
-import { titanCameraMode } from "../lib/titanCamera";
+import { inDescentView, titanCameraMode } from "../lib/titanCamera";
 import { useTransitionStore } from "../lib/useTransitionStore";
 
 const SHOULDER_BACK = 26;
@@ -92,6 +92,12 @@ export function TitanShoulderCamera() {
       if (state.titanCameraOverride !== null) {
         state.setTitanCameraOverride(null);
       }
+      wasDrivingRef.current = false;
+      return;
+    }
+
+    // TitanDescent drives the camera and puts it back on the wide preset.
+    if (inDescentView(t, state.titanCameraOverride)) {
       wasDrivingRef.current = false;
       return;
     }

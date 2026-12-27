@@ -6,7 +6,7 @@ An interactive 3D web application that visualizes the twenty-year journey of the
   <img src="assets/labels.jpg" alt="screenshot" height="550" />
 </p>
 
-The entire mission plays as a continuous interactive sequence lasting just under five minutes (299.99 seconds at 1x speed). The viewer can let the mission play in real time, scrub along the timeline, pause at any moment, orbit the camera around the spacecraft or moons, inspect scientific instruments, and cycle through visual themes and spectral views.
+The entire mission plays as a continuous interactive sequence lasting a little over five minutes (313.36 seconds at 1x speed). The viewer can let the mission play in real time, scrub along the timeline, pause at any moment, orbit the camera around the spacecraft or moons, inspect scientific instruments, and cycle through visual themes and spectral views.
 
 This project is a personal educational reconstruction built with React 19, React Three Fiber, Three.js,Zustand and Vite.
 
@@ -45,7 +45,8 @@ Because the physical time is very uneven, with seven years of mostly empty trave
 
 - Cruise (1997 to 2004): 4.3 seconds of playback.
 - Saturn Orbit Insertion approach and fling: 35.7 seconds.
-- Moon studies (Titan, Enceladus, Iapetus, Mimas, Tethys, Dione, Rhea): 10 to 18 seconds each.
+- Titan and the Huygens landing: 35.4 seconds, 20 of them under the parachute.
+- Moon studies (Enceladus, Iapetus, Mimas, Tethys, Dione, Rhea): 10 to 18 seconds each.
 - Five-moon Family Portrait: 12.4 seconds.
 - Three Crescents portrait: 13.0 seconds.
 - Grand Finale Swing Around: 31.0 seconds.
@@ -53,7 +54,7 @@ Because the physical time is very uneven, with seven years of mostly empty trave
 - Saturn's Atmosphere entry: 23.7 seconds.
 - Disintegration and End of Mission: 7.3 seconds.
 
-Dates shown in the UI are linearly interpolated between seventeen fixed historical date anchors in `src/scenes/cassini/data/missionDates.ts`.
+Dates shown in the UI are linearly interpolated between nineteen fixed historical date anchors in `src/scenes/cassini/data/missionDates.ts`.
 
 ### Tableau Staging System
 
@@ -63,7 +64,7 @@ During playback or scrubbing, `getActiveTableau(t)` evaluates the active scene. 
 
 ### Rendering and Performance Pipeline
 
-The animation timing is kept in sync by updating the mission time on every frame before any other component reads it, which prevents camera and trajectory jitter. To reduce unnecessary React updates, components subscribe only to the specific values they need, while the timeline and telemetry panels update at 12 Hz instead of every frame. The renderer also uses a logarithmic depth buffer to prevent visual conflicts between objects at very different scales, such as Saturn’s rings, atmosphere, and the spacecraft. Finally, tone mapping is disabled so the NASA surface colours and brightness gradients are displayed without additional filmic processing.The animation timing is kept in sync by `MissionTimeAdvancer` in `MissionTimeAdvancer.ts`, which updates the mission time on every frame before other components read it. This prevents camera and trajectory jitter. Components subscribe only to the values they need, while `useThrottledMissionT` in `useThrottledMissionT.ts` limits timeline and telemetry updates to 12 Hz, reducing unnecessary React re-renders. The WebGL renderer enables a logarithmic depth buffer in `Canvas.tsx` to prevent visual conflicts between objects at very different scales, such as Saturn’s rings, atmosphere, and spacecraft. Finally, `Canvas.tsx` disables tone mapping so NASA surface colours and brightness gradients are displayed without additional filmic processing.
+The animation timing is kept in sync by `MissionTimeAdvancer.tsx`, which updates the mission time on every frame before other components read it. `FrameClock.tsx` measures each frame from the display's own refresh, which keeps the motion even at every playback speed and refresh rate. Components subscribe only to the values they need, while `useThrottledMissionT.ts` limits timeline and telemetry updates to 12 Hz, reducing unnecessary React re-renders. The WebGL renderer uses a logarithmic depth buffer to prevent visual conflicts between objects at very different scales, such as Saturn's rings, atmosphere, and spacecraft. Finally, tone mapping is disabled so NASA surface colours and brightness gradients are displayed without additional filmic processing.
 
 ## Mission Scenes and Sequence
 
@@ -77,9 +78,11 @@ Cassini approaches Saturn from the sunlit side. The camera executes a long dolly
 
 ### 3. Titan and the Huygens Landing (`titan_huygens`, t = 0.353 to 0.420)
 
-Cassini studies Saturn's largest moon while the European Space Agency's Huygens probe separates and descends through Titan's orange smog.
+Cassini releases the European Space Agency's Huygens probe, and the camera follows it down. Huygens drops under its parachute through thick orange haze, the haze clears over the real landing site, and the probe settles among rounded ice pebbles.
 
-- Features: Huygens descent visualization, DISR instrument telemetry, and a toggleable shoulder tracking camera that stays locked on Huygens during its fall to the surface.
+- Terrain: The ground is built from the panoramas Huygens took on the way down, at three levels of detail from 24 km out to the landing site.
+- Telemetry: The panel shows the altitude, speed, wind, pressure and temperature Huygens measured at each height.
+- Camera: The `CAMERA` button switches between the descent and a wide view of Titan. The descent is drawn in full colour in every theme.
 - Spectral Views: The UI allows switching Titan's surface between natural visible haze (ISS RGB), false-color infrared (VIMS 5.0 / 2.0 / 1.3 microns), near-IR surface methane windows (ISS CB3 938 nm), and naturalistic near-IR.
 
 ### 4. Moon Portraits (t = 0.420 to 0.810)
@@ -144,14 +147,15 @@ Cassini's dramatic final phase:
 
 ## Notes
 
-I used several deliberate liberties were taken to create an engaging visual experience:
+I took several deliberate liberties to create an engaging visual experience:
 
-1. Mission Duration: The real twenty-year mission is compressed into 5 minutes. Time accelerates during empty cruise and slows down during close encounters and entry.
+1. Mission Duration: The real twenty-year mission is compressed into a little over 5 minutes. Time accelerates during empty cruise and slows down during close encounters and entry.
 2. Coordinate Systems: Units and scales are authored per scene. Moons do not move along continuous Keplerian orbits around Saturn; each tableau places its focal body at the local origin to provide smooth camera framing. Cassini's flyby paths keep their real direction and shape, but the distant passes of Mimas, Tethys and Dione are drawn much closer, and the spacecraft itself is far larger than life in every scene.
 3. Apparent Moon Radii: Moon sizes in solo tableaus are stylized (Titan radius 50, Mimas radius 18). In reality, Titan is 13 times larger than Mimas; using true scale would reduce Mimas to a single pixel on screen.
 4. Ring Crossings: The real Grand Finale performed 22 ring-gap crossings. The visualization flies two of them, while the panel counts all 22 on their real dates. The timeline marks the 1st, 11th, 18th and 22nd to stay readable.
 5. Atmospheric Entry: The terminal fireball, plasma trail, and meteor breakup are timed to dramatic cinematic cues inspired by a NASA JPL video rather than a computational ablation model.
 6. Multi-Moon Alignments: The Family Portrait and Three Crescents tableaus preserve accurate moon spin axes and relative sizes, but camera distances and backdrop placements are tuned to match the famous photographs within an interactive viewport.
+7. Huygens Landing: The terrain, readings and times are real. The individual pebbles are not: they are modelled on the photo Huygens took from the surface. The hardware on top of the probe is simplified, and the 2.5 hour descent plays in 20 seconds.
 
 ## Screenshots
 
@@ -159,6 +163,7 @@ I used several deliberate liberties were taken to create an engaging visual expe
   <img src="assets/Iapetus.jpg" style="width: 100%;">
   <img src="assets/blue.jpg" style="width: 100%;">
   <img src="assets/arrival.jpg" style="width: 100%;">
+  <img src="assets/huygens.jpg" style="width: 100%;">
 </div>
 
 ## Credits, Acknowledgements and Sources
@@ -178,6 +183,11 @@ I used several deliberate liberties were taken to create an engaging visual expe
 - Ring Profiles: Baked from Björn Jónsson's radial occultation profiles and brightness data at [link](bjj.mmedia.is/data/s_rings/index.html)
 - The arrival scene (I like to call it '_Grand Arrival_') is directly based on the Astronomy Picture of the Day release [Cassini Approaches Saturn](https://apod.nasa.gov/apod/ap110315.html), with credit to the Cassini Imaging Team, ISS, JPL, ESA, NASA, and S. Van Vuuren et al.
 - The Grand Finale sequence for the atmospheric disintegration of the probe was inspired by NASA JPL's video, [Cassini's Grand Finale](https://youtu.be/xrGAQCq9BMU).
+- Huygens Landing Site: Terrain from [PIA08427: Mercator Projection of Huygens' View at Different Altitudes](https://photojournal.jpl.nasa.gov/catalog/PIA08427), processed with `scripts/titan_terrain.py`. Descent readings, and the ground straight below the probe, from [PIA08117: Titan Descent Data Movie with Bells and Whistles](https://www.jpl.nasa.gov/images/pia08117-titan-descent-data-movie-with-bells-and-whistles/). Credit: ESA/NASA/JPL/University of Arizona.
 - Atmosphere Limb Profile: Sampled from Cassini ISS natural-color image PIA21046.
 - Spacecraft Models: Converted and optimized from NASA/JPL 3D resources.
 - Assisted during development by Google Gemini (3.1 pro and 3.8 flash) using agy (used to be gemini-cli when I started) and Anthropic's claude (Sonnet and Opus that are available inside agy with regular plan)
+
+## License
+
+The code is released under the [MIT License](LICENSE). The imagery is not: it belongs to the sources credited above, under their own terms. The Huygens images in `public/textures/titan/` are free to use for education and personal projects with credit to ESA/NASA/JPL/University of Arizona, but not commercially.

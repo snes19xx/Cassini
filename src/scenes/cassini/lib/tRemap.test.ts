@@ -1,6 +1,15 @@
 // REMAP_POINTS needs an anchor wherever a late tableau window starts.
 
 import { describe, expect, it } from "vitest";
+import {
+  DESCENT_VIEW_END_T,
+  DESCENT_VIEW_T,
+  DISINTEGRATION_T_START,
+  FULL_MISSION_SECONDS,
+  HUYGENS_SEPARATION_T,
+  TERMINAL_T_START,
+  TOUCHDOWN,
+} from "../data/missionConstants";
 import { TABLEAUS } from "../data/tableaus";
 import { displayToMission, missionToDisplay, REMAP_POINTS } from "./tRemap";
 
@@ -67,5 +76,52 @@ describe("missionToDisplay / displayToMission", () => {
       expect(d).toBeGreaterThanOrEqual(prev);
       prev = d;
     }
+  });
+});
+
+describe("segment lengths", () => {
+  // [mission t start, mission t end, seconds] for every segment outside Titan.
+  const SECONDS: [number, number, number][] = [
+    [0, 0.18, 4.265],
+    [0.18, 0.253196, 12.945],
+    [0.253196, 0.33677, 14.779],
+    [0.33677, 0.352, 6.867],
+    [0.352, 0.353, 1.144],
+    [0.42, 0.421, 0.187],
+    [0.421, 0.44, 6.0],
+    [0.44, 0.44756, 3.6],
+    [0.44756, 0.497, 7.2],
+    [0.497, 0.501, 3.345],
+    [0.501, 0.522, 4.182],
+    [0.522, 0.551, 5.018],
+    [0.551, 0.593402, 5.855],
+    [0.593402, 0.619, 6.0],
+    [0.619, 0.637, 6.0],
+    [0.637, 0.659, 6.0],
+    [0.659, 0.687, 7.2],
+    [0.687, 0.699, 7.2],
+    [0.699, 0.722, 6.0],
+    [0.722, 0.739519, 4.8],
+    [0.739519, 0.791065, 7.201],
+    [0.791065, 0.81, 4.8],
+    [0.81, 0.87, 12.41],
+    [0.87, 0.945, 13.0],
+    [0.945, 0.978, 30.99],
+    [0.978, TERMINAL_T_START, 60.0],
+    [TERMINAL_T_START, DISINTEGRATION_T_START, 23.7],
+    [DISINTEGRATION_T_START, 1, 7.29],
+  ];
+  const seconds = (t0: number, t1: number) =>
+    (missionToDisplay(t1) - missionToDisplay(t0)) * FULL_MISSION_SECONDS;
+
+  it.each(SECONDS)("%f to %f lasts %f s", (t0, t1, want) => {
+    expect(Math.abs(seconds(t0, t1) - want)).toBeLessThan(0.01);
+  });
+
+  it("times the Huygens landing", () => {
+    expect(seconds(HUYGENS_SEPARATION_T, DESCENT_VIEW_T)).toBeCloseTo(2.5, 1);
+    expect(seconds(DESCENT_VIEW_T, TOUCHDOWN)).toBeCloseTo(20, 2);
+    expect(seconds(TOUCHDOWN, DESCENT_VIEW_END_T)).toBeCloseTo(4, 2);
+    expect(seconds(DESCENT_VIEW_END_T, 0.42)).toBeCloseTo(4, 2);
   });
 });

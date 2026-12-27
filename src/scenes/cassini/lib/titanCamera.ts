@@ -8,6 +8,7 @@ import {
   TITAN_ENTRY_MOUNT_T_END,
   TITAN_TABLEAU_ID,
 } from "../arrival/lib/arrivalShot";
+import { DESCENT_VIEW_END_T, DESCENT_VIEW_T } from "../data/missionConstants";
 import { getActiveTableau } from "../data/tableaus";
 import { isDescending } from "./huygensDescent";
 
@@ -22,4 +23,14 @@ export function titanCameraMode(
   if (getActiveTableau(t).id !== TITAN_TABLEAU_ID) return null;
   if (t < TITAN_ENTRY_MOUNT_T_END) return null;
   return override ?? (isDescending(t) ? "shoulder" : "wide");
+}
+
+/** True while the camera is down with Huygens under its parachute. */
+export function inDescentView(
+  t: number,
+  override: TitanCameraMode | null,
+): boolean {
+  return (
+    t >= DESCENT_VIEW_T && t < DESCENT_VIEW_END_T && override !== "wide"
+  );
 }

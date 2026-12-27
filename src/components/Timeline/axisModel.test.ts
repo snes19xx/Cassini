@@ -3,7 +3,11 @@
 
 import { ARRIVAL_CLOSEST_T } from "@/scenes/cassini/arrival/lib/arrivalShot";
 import { FLYBYS } from "@/scenes/cassini/data/flybys";
-import { HUYGENS_SEPARATION_T } from "@/scenes/cassini/data/missionConstants";
+import {
+  DESCENT_VIEW_END_T,
+  DESCENT_VIEW_T,
+  HUYGENS_SEPARATION_T,
+} from "@/scenes/cassini/data/missionConstants";
 import {
   DATE_ANCHORS,
   formatMissionDate,
@@ -109,7 +113,9 @@ describe("dates", () => {
       ...FLYBYS.map((f) => f.t),
       ARRIVAL_CLOSEST_T,
       HUYGENS_SEPARATION_T,
+      DESCENT_VIEW_T,
       TOUCHDOWN,
+      DESCENT_VIEW_END_T,
     ]);
     for (let i = 1; i < DATE_ANCHORS.length; i++) {
       const [t, ms] = DATE_ANCHORS[i]!;
@@ -124,7 +130,9 @@ describe("dates", () => {
   it("read the real day at each staged event", () => {
     expect(formatMissionDate(ARRIVAL_CLOSEST_T)).toBe("Jul 1, 2004");
     expect(formatMissionDate(HUYGENS_SEPARATION_T)).toBe("Dec 25, 2004");
-    expect(formatMissionDate(TOUCHDOWN)).toBe("Jan 14, 2005");
+    for (const t of [DESCENT_VIEW_T, TOUCHDOWN, DESCENT_VIEW_END_T]) {
+      expect(formatMissionDate(t)).toBe("Jan 14, 2005");
+    }
     const flybyDays = FLYBYS.map((f) => formatMissionDate(f.t));
     expect(flybyDays).toEqual([
       "Jul 14, 2005",

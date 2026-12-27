@@ -389,6 +389,12 @@
   display: none;
 }
 
+/* The descent sky is too bright for bare text. */
+.wrapper[data-theme="space"][data-over-sky] {
+  padding: 12px 14px;
+  background: rgba(24, 13, 5, 0.62);
+}
+
 /* No subtitle under the moon name. */
 .moonPanel .detailName {
   margin-bottom: 0;

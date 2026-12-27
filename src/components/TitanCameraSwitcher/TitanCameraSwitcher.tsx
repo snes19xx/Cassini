@@ -1,6 +1,6 @@
 // src/components/TitanCameraSwitcher/TitanCameraSwitcher.tsx
 //
-// Floating button flipping the titan_huygens camera between SHOULDER and WIDE,
+// Floating button flipping the titan_huygens camera between DESCENT and WIDE,
 // off the same resolver the driver gates on.
 
 import { titanCameraMode } from "@/scenes/cassini/lib/titanCamera";
@@ -14,7 +14,7 @@ const LABEL: Record<TitanCameraMode, string> = {
 
 const NEXT_HINT: Record<TitanCameraMode, string> = {
   shoulder: "Switch to WIDE: pull back to the full Titan framing",
-  wide: "Switch to SHOULDER: ride Cassini and watch Huygens descend",
+  wide: "Switch to DESCENT: follow Huygens down to the surface",
 };
 
 export function TitanCameraSwitcher() {
