@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { TERMINAL_T_START } from "../scenes/cassini/data/missionConstants";
 import type { InspectionViewId } from "../scenes/cassini/data/inspectionViews";
 
 export type PlaybackSpeed = 1 | 2 | 5 | 10;
@@ -33,11 +34,17 @@ export const infoPanelVisible = (s: {
   infoPanelOverride: "on" | "off" | null;
   renderMode: RenderMode;
   showLabels: boolean;
-}): boolean =>
-  s.infoPanelOverride !== null
-    ? s.infoPanelOverride === "on"
-    : s.renderMode === "blueprint" ||
-      (s.renderMode === "editorial" && s.showLabels);
+  currentT: number;
+  _preTerminalRenderMode: RenderMode | null;
+}): boolean => {
+  if (s.infoPanelOverride !== null) return s.infoPanelOverride === "on";
+  // The Huygens descent borrows "space" and keeps the panel up.
+  const theme =
+    s.currentT < TERMINAL_T_START
+      ? (s._preTerminalRenderMode ?? s.renderMode)
+      : s.renderMode;
+  return theme === "blueprint" || (theme === "editorial" && s.showLabels);
+};
 
 interface MissionState {
   currentT: number;

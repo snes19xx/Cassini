@@ -1,7 +1,12 @@
 // src/components/InfoPanel/InfoPanel.tsx
 
 import { COMPONENTS } from "@/scenes/cassini/data/components";
-import { SOI_BURN_T_START } from "@/scenes/cassini/data/missionConstants";
+import {
+  DESCENT_VIEW_END_T,
+  DESCENT_VIEW_T,
+  HUYGENS_SEPARATION_T,
+  SOI_BURN_T_START,
+} from "@/scenes/cassini/data/missionConstants";
 import { stateAt } from "@/scenes/cassini/lib/stateAt";
 import {
   BODY_CONTENT,
@@ -23,6 +28,8 @@ import {
   type MissionSpeed,
 } from "@/scenes/cassini/lib/missionSpeed";
 import { FinaleTelemetryBlock } from "@/scenes/cassini/finale/parts/FinaleTelemetryBlock";
+import { inDescentView } from "@/scenes/cassini/lib/titanCamera";
+import { readingAtT } from "@/scenes/cassini/titan/lib/descentPath";
 import { useThrottledMissionT } from "@/hooks/useThrottledMissionT";
 import { useMissionStore } from "@/store/missionStore";
 import { useEffect, useRef, useState } from "react";
@@ -175,7 +182,12 @@ export function InfoPanel() {
   const speed = missionSpeed(currentT);
 
   const isCruise = currentT < SOI_BURN_T_START;
-  const isHuygensWindow = currentT >= 0.361 && currentT <= 0.42;
+  const isHuygensWindow =
+    currentT >= HUYGENS_SEPARATION_T && currentT <= DESCENT_VIEW_END_T;
+
+  const overSky = useMissionStore((s) =>
+    inDescentView(s.currentT, s.titanCameraOverride),
+  );
 
   const cyclePage = (dir: 1 | -1) => {
     const idx = PAGE_ORDER.indexOf(page);
@@ -190,6 +202,7 @@ export function InfoPanel() {
       className={styles.wrapper}
       data-position={activeComponent ? "right" : "left"}
       data-theme={activeComponent ? "default" : renderMode.toLowerCase()}
+      data-over-sky={overSky || undefined}
       role="region"
       aria-label="Mission information panel"
     >
@@ -264,6 +277,13 @@ export function InfoPanel() {
             onNext={() => cyclePage(1)}
           />
 
+          {page === "body" && isHuygensWindow && (
+            <HuygensSection
+              signal={state.effects.huygensSignal}
+              currentT={currentT}
+            />
+          )}
+
           {page === "body" ? (
             <BodySection
               body={body}
@@ -335,6 +355,48 @@ function BodySection({
   );
 }
 
+// HUYGENS section
+
+// The published wind record tops out here.
+const WIND_CEILING_KMH = 400;
+
+function HuygensSection({
+  signal,
+  currentT,
+}: {
+  signal: number;
+  currentT: number;
+}) {
+  const reading = currentT >= DESCENT_VIEW_T ? readingAtT(currentT) : null;
+  return (
+    <>
+      <div className={styles.sectionLabel}>Huygens probe</div>
+      {reading && (
+        <div className={styles.statGrid}>
+          <Stat
+            label="Altitude"
+            value={`${reading.altKm.toFixed(reading.altKm < 10 ? 2 : 1)} km`}
+          />
+          <Stat label="Speed" value={`${reading.speedKmh.toFixed(0)} km/h`} />
+          <Stat
+            label="Wind"
+            value={`${reading.windKmh >= WIND_CEILING_KMH ? "> " : ""}${reading.windKmh.toFixed(0)} km/h`}
+          />
+          <Stat
+            label="Pressure"
+            value={`${reading.mbar.toFixed(reading.mbar < 10 ? 1 : 0)} mbar`}
+          />
+          <Stat label="Temperature" value={`${reading.tempC.toFixed(0)} °C`} />
+        </div>
+      )}
+      <BarRow label="Signal link" value={signal} precision={0} />
+      <div className={styles.statGrid}>
+        <Stat label="Link status" value={signal > 0.01 ? "ACTIVE" : "LOST"} />
+      </div>
+    </>
+  );
+}
+
 // SPACECRAFT section
 
 function drawnScale(closerBy: number): string {
@@ -398,20 +460,10 @@ function SpacecraftSection({
       </div>
 
       {isHuygensWindow && (
-        <>
-          <div className={styles.sectionLabel}>Huygens probe</div>
-          <BarRow
-            label="Signal link"
-            value={state.effects.huygensSignal}
-            precision={0}
-          />
-          <div className={styles.statGrid}>
-            <Stat
-              label="Link status"
-              value={state.effects.huygensSignal > 0.01 ? "ACTIVE" : "LOST"}
-            />
-          </div>
-        </>
+        <HuygensSection
+          signal={state.effects.huygensSignal}
+          currentT={currentT}
+        />
       )}
 
       {!isCruise && !isHuygensWindow && (
