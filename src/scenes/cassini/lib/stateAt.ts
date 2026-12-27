@@ -2,18 +2,17 @@
 
 import {
   DISINTEGRATION_T_START,
-  HUYGENS_SEPARATION_T,
   SOI_BURN_T_END,
   SOI_BURN_T_START,
 } from "../data/missionConstants";
 import { RING_CROSSING_T_VALUES } from "../data/phases";
 import {
-  easeOutCubic,
   norm,
   plateau,
   smoothStep,
   triangle,
 } from "./easing";
+import { FADE_END, SEP_START, TOUCHDOWN } from "./huygensDescent";
 import { getCartesianState } from "./orbitalMechanics";
 import type {
   MissionEffects,
@@ -88,13 +87,12 @@ export function stateAt(t: number): MissionState {
     );
   }
 
-  const sepStart = HUYGENS_SEPARATION_T;
   const entryStart = 0.363966;
 
-  if (t > sepStart) {
-    mli.visible = t < sepStart + 0.002;
+  if (t > SEP_START) {
+    mli.visible = t < SEP_START + 0.002;
 
-    const sepProgress = norm(t, sepStart, entryStart);
+    const sepProgress = norm(t, SEP_START, entryStart);
     const initialElements = {
       a: 18,
       e: 0.7,
@@ -117,24 +115,15 @@ export function stateAt(t: number): MissionState {
 
     effects.huygensRelease = triangle(
       t,
-      sepStart,
-      sepStart + 0.0005,
-      sepStart + 0.002,
+      SEP_START,
+      SEP_START + 0.0005,
+      SEP_START + 0.002,
     );
 
-    if (t >= entryStart - 0.005) {
-      const descentProgress = norm(t, entryStart - 0.005, entryStart + 0.005);
-      effects.huygensSignal = 1.0 - easeOutCubic(descentProgress) * 0.95;
-    }
-
-    if (t > entryStart + 0.005) {
-      huygens.visible = false;
-      huygens.opacity = Math.max(
-        0,
-        1 - norm(t, entryStart + 0.005, entryStart + 0.01) * 1,
-      );
-      effects.huygensSignal = 0;
-    }
+    const fade = 1 - norm(t, TOUCHDOWN, FADE_END);
+    effects.huygensSignal = fade;
+    huygens.opacity = fade;
+    huygens.visible = t < FADE_END;
   }
 
   // Heating starts well after the ring dive begins, so Cassini stays cool

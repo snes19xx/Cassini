@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TABLEAUS } from "../data/tableaus";
+import { FADE_END, SEP_START, TOUCHDOWN } from "./huygensDescent";
 import { orientationAt } from "./orientationAt";
 import { stateAt } from "./stateAt";
 import type { StageState } from "./types";
@@ -84,6 +85,35 @@ describe("stateAt", () => {
       const g = stateAt(t).effects.rtgGlow;
       expect(Number.isFinite(g), `t=${t} rtgGlow`).toBe(true);
       expect(g, `t=${t} rtgGlow`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("the Huygens link", () => {
+  const signal = (t: number) => stateAt(t).effects.huygensSignal;
+
+  it("is full through the whole fall", () => {
+    for (const t of [SEP_START + 1e-4, (SEP_START + TOUCHDOWN) / 2, TOUCHDOWN]) {
+      expect(signal(t), `t=${t}`).toBe(1);
+      expect(stateAt(t).huygens.visible, `t=${t}`).toBe(true);
+      expect(stateAt(t).huygens.opacity, `t=${t}`).toBe(1);
+    }
+  });
+
+  it("is gone from FADE_END on", () => {
+    for (const t of [FADE_END, 0.41]) {
+      expect(signal(t), `t=${t}`).toBe(0);
+      expect(stateAt(t).huygens.visible, `t=${t}`).toBe(false);
+      expect(stateAt(t).huygens.opacity, `t=${t}`).toBe(0);
+    }
+  });
+
+  it("never comes back up after touchdown", () => {
+    let prev = 1;
+    for (let i = 0; i < 200; i++) {
+      const t = TOUCHDOWN + ((FADE_END - TOUCHDOWN) * i) / 199;
+      expect(signal(t), `t=${t}`).toBeLessThanOrEqual(prev);
+      prev = signal(t);
     }
   });
 });
