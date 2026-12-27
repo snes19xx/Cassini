@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { FULL_MISSION_SECONDS } from "../data/missionConstants";
 import { DEFAULT_TABLEAU_FOV, TABLEAUS, type Tableau } from "../data/tableaus";
+import { flybyCoast, flybyPosition } from "./flybyPath";
 import { missionToDisplay } from "./tRemap";
 
 /** Start distance from the incoming moon, as a multiple of its preset orbit. */
@@ -20,6 +21,9 @@ const FADE_START_E = 0.7;
 const FADE_END_E = 0.95;
 const TURN_END_E = 0.5;
 
+// Scene units off the path that count as a seek.
+const SEEK_GAP = 4;
+
 export const TRAVERSE_BASE_MS = 2200;
 
 export interface TraverseShot {
@@ -32,9 +36,8 @@ export interface TraverseShot {
   /** World translation applied to every part of the outgoing tableau. */
   originA: THREE.Vector3;
   curve: THREE.CatmullRomCurve3;
-  /** Cassini's view-basis seat at each end, as (right, up, forward). */
-  seatA: THREE.Vector3;
-  seatB: THREE.Vector3;
+  /** Cassini's offset from the outgoing path after a seek. */
+  seekOffset: THREE.Vector3;
   /** Camera look-at at e=0: the outgoing moon in its translated seat. */
   startTarget: THREE.Vector3;
   endTarget: THREE.Vector3;
@@ -172,7 +175,7 @@ export function buildTraverse(
     toBody: to.body ?? "",
     originA,
     curve,
-    ...cassiniSeats(from, to, originA, curve, views),
+    seekOffset: new THREE.Vector3(),
     startTarget: fromMoonPos,
     endTarget,
     ...views,
@@ -203,41 +206,6 @@ function viewBasis(
   if (right.lengthSq() < 1e-8) right.set(1, 0, 0);
   right.normalize();
   up.copy(right).cross(fwd).normalize();
-}
-
-const _bFwd = new THREE.Vector3();
-const _bRight = new THREE.Vector3();
-const _bUp = new THREE.Vector3();
-const _bRel = new THREE.Vector3();
-const _bTarget = new THREE.Vector3();
-
-function cassiniSeats(
-  from: Tableau,
-  to: Tableau,
-  originA: THREE.Vector3,
-  camCurve: THREE.CatmullRomCurve3,
-  views: Pick<TraverseShot, "startView" | "endView" | "startDist" | "endDist">,
-): { seatA: THREE.Vector3; seatB: THREE.Vector3 } {
-  const start = new THREE.Vector3(...(from.cassiniOffset ?? [0, 0, 0])).add(
-    originA,
-  );
-  const end = new THREE.Vector3(...(to.cassiniOffset ?? [0, 0, 0]));
-
-  const seatAt = (camPos: THREE.Vector3, p: THREE.Vector3, e: number) => {
-    traverseTargetAt(views, camPos, e, _bTarget);
-    viewBasis(camPos, _bTarget, _bFwd, _bRight, _bUp);
-    _bRel.copy(p).sub(camPos);
-    return new THREE.Vector3(
-      _bRel.dot(_bRight),
-      _bRel.dot(_bUp),
-      _bRel.dot(_bFwd),
-    );
-  };
-
-  return {
-    seatA: seatAt(camCurve.getPoint(0), start, 0),
-    seatB: seatAt(camCurve.getPoint(1), end, 1),
-  };
 }
 
 /** Shot for a boundary by id, or null when it is not a moon -> moon pair. */
@@ -350,29 +318,60 @@ const _cTarget = new THREE.Vector3();
 const _cFwd = new THREE.Vector3();
 const _cRight = new THREE.Vector3();
 const _cUp = new THREE.Vector3();
+const _seatA = new THREE.Vector3();
+const _seatB = new THREE.Vector3();
 
-/**
- * Cassini's world position at eased progress e, written into `out`, exact on
- * each tableau's own cassiniOffset at both ends.
- */
+/** Loads the scratch camera position and view basis at eased progress e. */
+function cameraBasisAt(shot: TraverseShot, e: number): void {
+  shot.curve.getPointAt(e, _cPos);
+  traverseTargetAt(shot, _cPos, e, _cTarget);
+  viewBasis(_cPos, _cTarget, _cFwd, _cRight, _cUp);
+}
+
+/** Turns world point `p` into (right, up, forward) from the camera at e. */
+function toSeat(shot: TraverseShot, e: number, p: THREE.Vector3): void {
+  cameraBasisAt(shot, e);
+  p.sub(_cPos);
+  p.set(p.dot(_cRight), p.dot(_cUp), p.dot(_cFwd));
+}
+
+function parkedCassini(tableauId: string, out: THREE.Vector3): THREE.Vector3 {
+  return out.fromArray(BY_ID.get(tableauId)?.cassiniOffset ?? [0, 0, 0]);
+}
+
+/** Keeps Cassini at `cassini` when a seek to mission t arms the shot. */
+export function seatTraverseCassini(
+  shot: TraverseShot,
+  cassini: THREE.Vector3,
+  t: number,
+): void {
+  if (!flybyCoast(shot.fromId, t, _seatA)) return;
+  if (_seatA.distanceTo(cassini) > SEEK_GAP) {
+    shot.seekOffset.copy(cassini).sub(_seatA);
+  }
+}
+
+/** Cassini's world position at eased progress e and mission t, into `out`. */
 export function traverseCassiniPos(
   shot: TraverseShot,
   e: number,
+  t: number,
   out: THREE.Vector3,
 ): THREE.Vector3 {
   const c = Math.min(1, Math.max(0, e));
-  shot.curve.getPointAt(c, _cPos);
-  traverseTargetAt(shot, _cPos, c, _cTarget);
-  viewBasis(_cPos, _cTarget, _cFwd, _cRight, _cUp);
+
+  if (!flybyCoast(shot.fromId, t, _seatA)) parkedCassini(shot.fromId, _seatA);
+  _seatA.add(shot.seekOffset).add(shot.originA);
+  toSeat(shot, 0, _seatA);
+
+  if (!flybyPosition(shot.toId, t, _seatB)) parkedCassini(shot.toId, _seatB);
+  toSeat(shot, 1, _seatB);
+
+  _seatA.lerp(_seatB, c);
+  cameraBasisAt(shot, c);
   return out
     .copy(_cPos)
-    .addScaledVector(
-      _cRight,
-      THREE.MathUtils.lerp(shot.seatA.x, shot.seatB.x, c),
-    )
-    .addScaledVector(_cUp, THREE.MathUtils.lerp(shot.seatA.y, shot.seatB.y, c))
-    .addScaledVector(
-      _cFwd,
-      THREE.MathUtils.lerp(shot.seatA.z, shot.seatB.z, c),
-    );
+    .addScaledVector(_cRight, _seatA.x)
+    .addScaledVector(_cUp, _seatA.y)
+    .addScaledVector(_cFwd, _seatA.z);
 }

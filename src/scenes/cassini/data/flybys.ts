@@ -9,19 +9,25 @@ export interface Flyby {
   dateMs: number;
   /** Mission t of closest approach. */
   t: number;
+  /** Miss distance in the scene, as a multiple of moonEffectiveRadius. */
+  drawnMiss: number;
 }
 
 // Fraction of the tableau's playback time.
 const CLOSEST_APPROACH_AT = 0.55;
 
-// JPL Horizons, Cassini relative to each moon.
-const CLOSEST_APPROACH_MS: [tableauId: string, dateMs: number][] = [
-  ["enceladus", Date.UTC(2005, 6, 14, 19, 55)],
-  ["iapetus", Date.UTC(2007, 8, 10, 14, 16)],
-  ["mimas", Date.UTC(2010, 1, 13, 17, 22)],
-  ["tethys", Date.UTC(2010, 7, 14, 6, 3)],
-  ["dione", Date.UTC(2010, 9, 17, 1, 4)],
-  ["rhea", Date.UTC(2011, 0, 11, 4, 53)],
+// Dates from JPL Horizons, Cassini relative to each moon.
+const CLOSEST_APPROACH: [
+  tableauId: string,
+  dateMs: number,
+  drawnMiss: number,
+][] = [
+  ["enceladus", Date.UTC(2005, 6, 14, 19, 55), 1.67], // real ratio
+  ["iapetus", Date.UTC(2007, 8, 10, 14, 16), 3.22], // real ratio
+  ["mimas", Date.UTC(2010, 1, 13, 17, 22), 2], // real ratio 49
+  ["tethys", Date.UTC(2010, 7, 14, 6, 3), 2], // real ratio 73
+  ["dione", Date.UTC(2010, 9, 17, 1, 4), 2], // real ratio 57
+  ["rhea", Date.UTC(2011, 0, 11, 4, 53), 1.2], // real ratio 1.09
 ];
 
 function closestApproachT(tableauId: string): number {
@@ -32,11 +38,12 @@ function closestApproachT(tableauId: string): number {
   return displayToMission(d0 + (d1 - d0) * CLOSEST_APPROACH_AT);
 }
 
-export const FLYBYS: readonly Flyby[] = CLOSEST_APPROACH_MS.map(
-  ([tableauId, dateMs]) => ({
+export const FLYBYS: readonly Flyby[] = CLOSEST_APPROACH.map(
+  ([tableauId, dateMs, drawnMiss]) => ({
     tableauId,
     dateMs,
     t: closestApproachT(tableauId),
+    drawnMiss,
   }),
 );
 

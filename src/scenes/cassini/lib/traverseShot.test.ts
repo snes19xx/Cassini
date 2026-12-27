@@ -2,15 +2,18 @@ import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { FULL_MISSION_SECONDS } from "../data/missionConstants";
 import { TABLEAUS, type Tableau } from "../data/tableaus";
-import { missionToDisplay } from "./tRemap";
+import { flybyPosition } from "./flybyPath";
+import { displayToMission, missionToDisplay } from "./tRemap";
 import {
   buildTraverse,
   isTraverseBoundary,
   sampleTraverse,
+  seatTraverseCassini,
   traverseCassiniPos,
   traverseMoonState,
   traverseSaturn,
 } from "./traverseShot";
+import { easeInOutCubic } from "./useTransitionStore";
 
 function byId(id: string): Tableau {
   const tab = TABLEAUS.find((t) => t.id === id);
@@ -158,24 +161,98 @@ describe("endpoints", () => {
       ),
     ).toBeLessThan(1e-6);
   });
+});
 
-  it("leaves Cassini on each tableau's own offset at both ends", () => {
-    const from = byId("dione");
-    const to = byId("rhea");
-    const shot = buildTraverse(from, to, presetPos(from), presetTarget(from));
-    const startExpected = new THREE.Vector3(...from.cassiniOffset!).add(
-      shot.originA,
+const FRAME = 1 / 60 / FULL_MISSION_SECONDS;
+
+const bothWays = () =>
+  chainPairs().flatMap(([a, b]): [string, string][] => [
+    [a.id, b.id],
+    [b.id, a.id],
+  ]);
+
+/** Display time of the boundary, and which way t runs through it. */
+function crossing(fromId: string, toId: string) {
+  const from = byId(fromId);
+  const forward = from.tStart < byId(toId).tStart;
+  return {
+    d: missionToDisplay(forward ? from.tEnd : from.tStart),
+    dir: forward ? 1 : -1,
+  };
+}
+
+/** Cassini in the tableau's scene, moon at the origin. */
+function settled(id: string, t: number): THREE.Vector3 {
+  const out = new THREE.Vector3();
+  return flybyPosition(id, t, out) ?? out.set(...byId(id).cassiniOffset!);
+}
+
+describe("Cassini across the boundary", () => {
+  it.each(bothWays())("%s -> %s starts on the outgoing seat", (a, b) => {
+    const shot = shotFor(a, b);
+    const { d } = crossing(a, b);
+    const t = displayToMission(d);
+    const start = traverseCassiniPos(shot, 0, t, new THREE.Vector3());
+    expect(
+      start.distanceTo(settled(a, t).add(shot.originA)),
+    ).toBeLessThan(1e-6);
+  });
+
+  it.each(bothWays())("%s -> %s ends on the live position", (a, b) => {
+    const shot = shotFor(a, b);
+    const { d, dir } = crossing(a, b);
+    const t = displayToMission(
+      d + (dir * shot.durationMs) / 1000 / FULL_MISSION_SECONDS,
     );
-    expect(
-      traverseCassiniPos(shot, 0, new THREE.Vector3()).distanceTo(
-        startExpected,
-      ),
-    ).toBeLessThan(1e-6);
-    expect(
-      traverseCassiniPos(shot, 1, new THREE.Vector3()).distanceTo(
-        new THREE.Vector3(...to.cassiniOffset!),
-      ),
-    ).toBeLessThan(1e-6);
+    const end = traverseCassiniPos(shot, 1, t, new THREE.Vector3());
+    expect(end.distanceTo(settled(b, t))).toBeLessThan(1e-6);
+  });
+
+  it.each(bothWays())("%s -> %s has no jump in speed", (a, b) => {
+    const shot = shotFor(a, b);
+    const { d, dir } = crossing(a, b);
+    const flyFrames = (shot.durationMs / 1000) * 60;
+
+    // The boundary falls partway through a frame.
+    const path: THREE.Vector3[] = [];
+    for (let i = -10; i < flyFrames + 10; i++) {
+      const t = displayToMission(d + dir * (i + 0.3) * FRAME);
+      if (i < 0) path.push(settled(a, t).add(shot.originA));
+      else if (i >= flyFrames) path.push(settled(b, t));
+      else {
+        const e = easeInOutCubic(i / flyFrames);
+        path.push(traverseCassiniPos(shot, e, t, new THREE.Vector3()));
+      }
+    }
+
+    // Scene units, under a pixel on screen.
+    const subPixel = 0.05;
+    const steps = path.slice(1).map((p, i) => p.distanceTo(path[i]!));
+    for (let i = 1; i < steps.length; i++) {
+      const lo = Math.min(steps[i - 1]!, steps[i]!);
+      const hi = Math.max(steps[i - 1]!, steps[i]!);
+      expect(hi, `frame ${i - 10}`).toBeLessThanOrEqual(3 * lo + subPixel);
+    }
+  });
+
+  it("holds the outgoing seat when a seek arms the shot", () => {
+    const shot = shotFor("enceladus", "iapetus");
+    const before = settled("enceladus", 0.45);
+    seatTraverseCassini(shot, before, 0.55);
+    const start = traverseCassiniPos(shot, 0, 0.55, new THREE.Vector3());
+    expect(start.distanceTo(before.clone().add(shot.originA))).toBeLessThan(
+      1e-6,
+    );
+    const end = traverseCassiniPos(shot, 1, 0.55, new THREE.Vector3());
+    expect(end.distanceTo(settled("iapetus", 0.55))).toBeLessThan(1e-6);
+  });
+
+  it("stays on the path when playback arms the shot", () => {
+    const shot = shotFor("enceladus", "iapetus");
+    const d = missionToDisplay(byId("enceladus").tEnd);
+    const before = settled("enceladus", displayToMission(d - 0.7 * FRAME));
+    seatTraverseCassini(shot, before, displayToMission(d + 0.3 * FRAME));
+    expect(shot.seekOffset.length()).toBe(0);
   });
 });
 
