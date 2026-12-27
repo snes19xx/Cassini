@@ -169,5 +169,4 @@ I used several deliberate liberties were taken to create an engaging visual expe
 - The Grand Finale sequence for the atmospheric disintegration of the probe was inspired by NASA JPL's video, [Cassini's Grand Finale](https://youtu.be/xrGAQCq9BMU).
 - Atmosphere Limb Profile: Sampled from Cassini ISS natural-color image PIA21046.
 - Spacecraft Models: Converted and optimized from NASA/JPL 3D resources.
-- The image showcase linked on the End of Mission screen is decoupled for performance and is an independent site available at the [Cassini Gallery](https://snes19xx.github.io/cassini-gallery/)
 - Assisted during development by Google Gemini (3.1 pro and 3.8 flash) using agy (used to be gemini-cli when I started) and Anthropic's claude (Sonnet and Opus that are available inside agy with regular plan)
