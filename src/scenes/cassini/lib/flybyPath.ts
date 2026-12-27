@@ -1,7 +1,7 @@
 // Cassini's path past each solo icy moon, moon at the origin.
 
 import * as THREE from "three";
-import { FLYBYS } from "../data/flybys";
+import { FLYBYS, flybyFor } from "../data/flybys";
 import { TABLEAUS } from "../data/tableaus";
 import trajectories from "../data/trajectories.json";
 import { missionToDisplay } from "./tRemap";
@@ -91,6 +91,19 @@ export function flybyPosition(
     track.dEnd,
   );
   return trackPoint(track, d, out);
+}
+
+/** Real height above the moon, and how many times closer the scene draws it. */
+export function flybyDistance(
+  tableauId: string,
+): { altitudeKm: number; closerBy: number } | null {
+  const flyby = flybyFor(tableauId);
+  const data = SAMPLES[tableauId];
+  if (!flyby || !data) return null;
+  return {
+    altitudeKm: data.missKm - flyby.radiusKm,
+    closerBy: data.missKm / (flyby.radiusKm * flyby.drawnMiss),
+  };
 }
 
 /** Same path, clamped to the samples only. */

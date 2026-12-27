@@ -4,7 +4,12 @@ import { FLYBYS, flybyFor } from "../data/flybys";
 import { FULL_MISSION_SECONDS } from "../data/missionConstants";
 import { TABLEAUS, type Tableau } from "../data/tableaus";
 import trajectories from "../data/trajectories.json";
-import { FLYBY_SPAN, flybyCoast, flybyPosition } from "./flybyPath";
+import {
+  FLYBY_SPAN,
+  flybyCoast,
+  flybyDistance,
+  flybyPosition,
+} from "./flybyPath";
 import { displayToMission, missionToDisplay } from "./tRemap";
 
 // Model half-span times MOON_TABLEAU_SCALE.
@@ -127,6 +132,25 @@ describe("flybyPosition", () => {
       expect(flybyPosition(tab.id, tab.tStart, new THREE.Vector3())).toBeNull();
       expect(flybyCoast(tab.id, tab.tStart, new THREE.Vector3())).toBeNull();
     }
+  });
+});
+
+describe("flybyDistance", () => {
+  it.each([
+    ["enceladus", 168, 1],
+    ["iapetus", 1631, 1],
+    ["mimas", 9548, 24.6],
+    ["tethys", 38042, 36.3],
+    ["dione", 31419, 28.5],
+    ["rhea", 70, 0.9],
+  ])("%s is %d km up, drawn %dx closer", (id, altitudeKm, closerBy) => {
+    const d = flybyDistance(id)!;
+    expect(Math.abs(d.altitudeKm - altitudeKm)).toBeLessThan(2);
+    expect(d.closerBy).toBeCloseTo(closerBy, 1);
+  });
+
+  it("is null where there is no flyby", () => {
+    expect(flybyDistance("titan_huygens")).toBeNull();
   });
 });
 

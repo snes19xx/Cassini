@@ -9,6 +9,8 @@ export interface Flyby {
   dateMs: number;
   /** Mission t of closest approach. */
   t: number;
+  /** Mean radius of the moon. */
+  radiusKm: number;
   /** Miss distance in the scene, as a multiple of moonEffectiveRadius. */
   drawnMiss: number;
 }
@@ -20,14 +22,15 @@ const CLOSEST_APPROACH_AT = 0.55;
 const CLOSEST_APPROACH: [
   tableauId: string,
   dateMs: number,
+  radiusKm: number,
   drawnMiss: number,
 ][] = [
-  ["enceladus", Date.UTC(2005, 6, 14, 19, 55), 1.67], // real ratio
-  ["iapetus", Date.UTC(2007, 8, 10, 14, 16), 3.22], // real ratio
-  ["mimas", Date.UTC(2010, 1, 13, 17, 22), 2], // real ratio 49
-  ["tethys", Date.UTC(2010, 7, 14, 6, 3), 2], // real ratio 73
-  ["dione", Date.UTC(2010, 9, 17, 1, 4), 2], // real ratio 57
-  ["rhea", Date.UTC(2011, 0, 11, 4, 53), 1.2], // real ratio 1.09
+  ["enceladus", Date.UTC(2005, 6, 14, 19, 55), 252.1, 1.67], // real ratio
+  ["iapetus", Date.UTC(2007, 8, 10, 14, 16), 734.5, 3.22], // real ratio
+  ["mimas", Date.UTC(2010, 1, 13, 17, 22), 198.2, 2], // real ratio 49
+  ["tethys", Date.UTC(2010, 7, 14, 6, 3), 531.1, 2], // real ratio 73
+  ["dione", Date.UTC(2010, 9, 17, 1, 4), 561.4, 2], // real ratio 57
+  ["rhea", Date.UTC(2011, 0, 11, 4, 53), 763.8, 1.2], // real ratio 1.09
 ];
 
 function closestApproachT(tableauId: string): number {
@@ -39,10 +42,11 @@ function closestApproachT(tableauId: string): number {
 }
 
 export const FLYBYS: readonly Flyby[] = CLOSEST_APPROACH.map(
-  ([tableauId, dateMs, drawnMiss]) => ({
+  ([tableauId, dateMs, radiusKm, drawnMiss]) => ({
     tableauId,
     dateMs,
     t: closestApproachT(tableauId),
+    radiusKm,
     drawnMiss,
   }),
 );

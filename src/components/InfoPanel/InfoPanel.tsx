@@ -16,6 +16,7 @@ import {
   getActiveTableau,
   getBodyContentId,
 } from "@/scenes/cassini/data/tableaus";
+import { flybyDistance } from "@/scenes/cassini/lib/flybyPath";
 import {
   earthRangeMkm,
   missionSpeed,
@@ -336,6 +337,11 @@ function BodySection({
 
 // SPACECRAFT section
 
+function drawnScale(closerBy: number): string {
+  if (closerBy > 1.5) return `${closerBy.toFixed(0)}x closer`;
+  return Math.abs(closerBy - 1) < 0.02 ? "To scale" : "Nearly to scale";
+}
+
 function SpacecraftSection({
   state,
   speed,
@@ -355,6 +361,7 @@ function SpacecraftSection({
   tableauId: string;
   currentT: number;
 }) {
+  const flyby = flybyDistance(tableauId);
   return (
     <>
       <div className={styles.sectionLabel}>Navigation</div>
@@ -379,6 +386,15 @@ function SpacecraftSection({
               : `${(lightDelaySec / 60).toFixed(1)} min`
           }
         />
+        {flyby && (
+          <>
+            <Stat
+              label="Closest approach"
+              value={`~${Number(flyby.altitudeKm.toPrecision(2)).toLocaleString("en-US")} km`}
+            />
+            <Stat label="Drawn" value={drawnScale(flyby.closerBy)} />
+          </>
+        )}
       </div>
 
       {isHuygensWindow && (

@@ -35,7 +35,7 @@ This project is a personal educational reconstruction built with React 19, React
 
 The application does not run a physics simulation based on orbital ephemerides. Distances in the Saturnian system span millions of kilometers, while the spacecraft itself is only 6.7 meters tall. Real-scale orbital mechanics would render the spacecraft invisible and require astronomical camera clipping planes that cause extreme z-fighting.
 
-Instead, the visualization uses an authored tableau architecture driven by a single normalized mission progress parameter.
+Instead, the visualization uses an authored tableau architecture driven by a single normalized mission progress parameter. Inside the six icy moon scenes, Cassini follows its real flyby path from JPL Horizons, scaled to fit the frame.
 
 ### Normalized Time and Non-Uniform Remapping
 
@@ -84,7 +84,17 @@ Cassini studies Saturn's largest moon while the European Space Agency's Huygens 
 
 ### 4. Moon Portraits (t = 0.420 to 0.810)
 
-Dedicated close-up studies of Saturn's icy moons, each framed with a proportionally scaled Saturn backdrop:
+Dedicated close-up studies of Saturn's icy moons, each framed with a proportionally scaled Saturn backdrop. In every one, Cassini flies past on the path it really took, on the side it really passed:
+
+| Moon | Flyby | Height above the surface | Drawn |
+| --- | --- | --- | --- |
+| Enceladus | July 14, 2005 | about 170 km | to scale |
+| Iapetus | September 10, 2007 | about 1,600 km | to scale |
+| Mimas | February 13, 2010 | about 9,500 km | 25x closer |
+| Tethys | August 14, 2010 | about 38,000 km | 36x closer |
+| Dione | October 17, 2010 | about 31,000 km | 28x closer |
+| Rhea | January 11, 2011 | about 70 km | nearly to scale |
+
 
 - Enceladus (`enceladus`, t = 0.420 to 0.490): An active ice world. Includes a toggleable particle simulation of the south-polar cryovolcanic geyser plumes that feed Saturn's E ring, plus a VIMS infrared mode.
 - Iapetus (`iapetus`, t = 0.490 to 0.580): The two-toned walnut moon. Features its 20-kilometer equatorial ridge and stark albedo contrast between dark Cassini Regio and bright trailing ice.
@@ -137,7 +147,7 @@ Cassini's dramatic final phase:
 I used several deliberate liberties were taken to create an engaging visual experience:
 
 1. Mission Duration: The real twenty-year mission is compressed into 5 minutes. Time accelerates during empty cruise and slows down during close encounters and entry.
-2. Coordinate Systems: Units and scales are authored per scene. Moons do not move along continuous Keplerian orbits around Saturn; each tableau places its focal body at the local origin to provide smooth camera framing.
+2. Coordinate Systems: Units and scales are authored per scene. Moons do not move along continuous Keplerian orbits around Saturn; each tableau places its focal body at the local origin to provide smooth camera framing. Cassini's flyby paths keep their real direction and shape, but the distant passes of Mimas, Tethys and Dione are drawn much closer, and the spacecraft itself is far larger than life in every scene.
 3. Apparent Moon Radii: Moon sizes in solo tableaus are stylized (Titan radius 50, Mimas radius 18). In reality, Titan is 13 times larger than Mimas; using true scale would reduce Mimas to a single pixel on screen.
 4. Ring Crossings: The real Grand Finale performed 22 ring-gap crossings. The visualization flies two of them, while the panel counts all 22 on their real dates. The timeline marks the 1st, 11th, 18th and 22nd to stay readable.
 5. Atmospheric Entry: The terminal fireball, plasma trail, and meteor breakup are timed to dramatic cinematic cues inspired by a NASA JPL video rather than a computational ablation model.
@@ -155,6 +165,7 @@ I used several deliberate liberties were taken to create an engaging visual expe
 
 - The theme and UI is based almost entirely on @redradman's [Artemis](https://github.com/redradman/artemis). I also decided on the architecture based on this project.
 - Mission Telemetry and Timelines: NASA/JPL Cassini launch and arrival press kits, the Grand Finale press kit, and the JPL DESCANSO Telecom Summary.
+- Flyby Paths, Speeds and Distances: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), downloaded with `scripts/fetch_trajectories.py`.
 - Surface Textures and Maps:
   - [Steve Albers' planetary maps](https://stevealbers.net/albers/sos/sos.html.050613): Used as a true colour guide to colour correct NASA/JPL's high-contrast false colour maps for Tethys and Rhea.
   - Enceladus and Mimas: Edited and processed directly.
