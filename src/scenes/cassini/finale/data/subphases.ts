@@ -1,6 +1,7 @@
 // Finale sub-phase windows within [0.960, 1.0001].
 
-import { DISINTEGRATION_T_START } from "../../data/missionConstants";
+import { TERMINAL_T_START } from "../../data/missionConstants";
+import { DIVES } from "./diveTable";
 
 export type FinaleSubphase =
   | "pre"
@@ -12,9 +13,9 @@ export type FinaleSubphase =
 
 export const SUBPHASE_THRESHOLDS = {
   pre: 0.960,
-  dives: 0.980471, // tuned ramp start
-  final5: 0.993788, // tuned Final Five drift
-  plunge: DISINTEGRATION_T_START,
+  dives: DIVES[0]!.t,
+  final5: DIVES.find((d) => d.isFinalFive)!.t,
+  plunge: TERMINAL_T_START,
   plasma: 0.9999,
   los: 1.0,
 } as const;
@@ -46,10 +47,6 @@ function clamp01(x: number): number {
 
 export function isDiveWindow(t: number): boolean {
   return t >= SUBPHASE_THRESHOLDS.dives && t < SUBPHASE_THRESHOLDS.plunge;
-}
-
-export function isFinalPlungeOrLater(t: number): boolean {
-  return t >= SUBPHASE_THRESHOLDS.plunge;
 }
 
 export function isPlasmaOrLater(t: number): boolean {

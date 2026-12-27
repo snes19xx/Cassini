@@ -3,21 +3,26 @@
 import {
   getFinaleSubphase,
   getFinaleSubphaseProgress,
-  isFinalPlungeOrLater,
   SUBPHASE_THRESHOLDS,
 } from "../data/subphases";
-import { DIVES, nextDive } from "../data/diveTable";
+import { nextDive } from "../data/diveTable";
+import {
+  DISINTEGRATION_T_START,
+  TERMINAL_T_START,
+} from "../../data/missionConstants";
+import { tToDateMs } from "../../data/missionDates";
+import { RING_CROSSING_T_VALUES } from "../../data/phases";
+import { missionToDisplay } from "../../lib/tRemap";
+import { DIVE_LEGS, SWING_T_START, finaleOrbitState } from "./finaleOrbit";
 
 export type DownlinkState = "active" | "transmit" | "degraded" | "lost";
 
 export function getDownlinkState(t: number): DownlinkState {
   const ph = getFinaleSubphase(t);
   if (ph === "los") return "lost";
-  if (ph === "plasma" || ph === "plunge") return "degraded";
-  if (ph === "dives" || ph === "final5") {
-    for (const d of DIVES) {
-      if (Math.abs(t - d.t) < 0.0005) return "transmit";
-    }
+  if (t >= DISINTEGRATION_T_START) return "degraded";
+  if (RING_CROSSING_T_VALUES.some((ct) => Math.abs(t - ct) < 0.0005)) {
+    return "transmit";
   }
   return "active";
 }
@@ -31,27 +36,43 @@ export function downlinkLabel(s: DownlinkState): string {
   }
 }
 
-// Cinematic altitude above Saturn's 1-bar level, in km.
+const KM_PER_UNIT = 334.822;
+const SATURN_RADIUS_KM = 60268;
+// km^3/s^2
+const SATURN_GM = 37931207.7;
+// JPL Horizons, September 2017.
+const APOAPSIS_KM = 1275000;
+const ENTRY_ALTITUDE_KM = 1900;
+const LOS_ALTITUDE_KM = 1500;
+
+/** Radius and speed on the real orbit at the drawn true anomaly. */
+function realOrbit(t: number): { radiusKm: number; speedKms: number } {
+  const { trueAnomaly, periapse } = finaleOrbitState(
+    Math.max(SWING_T_START, t),
+  );
+  const periapsisKm = periapse * KM_PER_UNIT;
+  const a = (periapsisKm + APOAPSIS_KM) / 2;
+  const e = (APOAPSIS_KM - periapsisKm) / (APOAPSIS_KM + periapsisKm);
+  let radiusKm = (a * (1 - e * e)) / (1 + e * Math.cos(trueAnomaly));
+
+  if (t >= TERMINAL_T_START) {
+    const d0 = missionToDisplay(TERMINAL_T_START);
+    const f = (missionToDisplay(t) - d0) / (1 - d0);
+    radiusKm =
+      SATURN_RADIUS_KM +
+      ENTRY_ALTITUDE_KM +
+      (LOS_ALTITUDE_KM - ENTRY_ALTITUDE_KM) * f;
+  } else if (periapse === DIVE_LEGS[2].periapse) {
+    radiusKm = Math.max(radiusKm, SATURN_RADIUS_KM + ENTRY_ALTITUDE_KM);
+  }
+
+  const speedKms = Math.sqrt(SATURN_GM * (2 / radiusKm - 1 / a));
+  return { radiusKm, speedKms };
+}
+
+// Altitude above Saturn's 1-bar level, in km.
 export function getAltitudeKm(t: number): number {
-  const ph = getFinaleSubphase(t);
-  if (ph === "pre") {
-    return 270000 + Math.sin(t * 800) * 8000;
-  }
-  if (ph === "dives") {
-    const p = getFinaleSubphaseProgress(t);
-    const cycle = Math.cos(p * Math.PI * 17 * 2);
-    return 65000 + cycle * 60000;
-  }
-  if (ph === "final5") {
-    const p = getFinaleSubphaseProgress(t);
-    const cycle = Math.cos(p * Math.PI * 5 * 2);
-    return 22000 - p * 17000 + cycle * 3000;
-  }
-  if (ph === "plunge") {
-    const p = getFinaleSubphaseProgress(t);
-    return 1500 * (1 - p);
-  }
-  return 0;
+  return realOrbit(t).radiusKm - SATURN_RADIUS_KM;
 }
 
 // Bus skin temperature in Kelvin (~120 K cruise -> ~1500 K at LOS).
@@ -71,12 +92,12 @@ export function getSkinTemperatureK(t: number): number {
 
 // Structural integrity 0..1, cascading to 0 through plunge via smoothstep.
 export function getStructuralIntegrity(t: number): number {
-  const ph = getFinaleSubphase(t);
-  if (ph === "los") return 0;
-  if (!isFinalPlungeOrLater(t)) return 1;
-  const p = ph === "plunge"
-    ? getFinaleSubphaseProgress(t) * 0.7
-    : 0.7 + getFinaleSubphaseProgress(t) * 0.3;
+  if (t < DISINTEGRATION_T_START) return 1;
+  const { plasma } = SUBPHASE_THRESHOLDS;
+  const p =
+    t < plasma
+      ? (0.7 * (t - DISINTEGRATION_T_START)) / (plasma - DISINTEGRATION_T_START)
+      : 0.7 + getFinaleSubphaseProgress(t) * 0.3;
   return Math.max(0, 1 - p * p * (3 - 2 * p));
 }
 
@@ -86,8 +107,7 @@ export function timeToNextDiveSec(t: number): number | null {
   if (ph === "los" || ph === "plasma" || ph === "plunge") return null;
   const upcoming = nextDive(t);
   if (!upcoming) return null;
-  const MISSION_SPAN_SEC = (new Date("2017-09-15").getTime() - new Date("1997-10-15").getTime()) / 1000;
-  return (upcoming.t - t) * MISSION_SPAN_SEC;
+  return (upcoming.dateMs - tToDateMs(t)) / 1000;
 }
 
 export function formatCountdown(sec: number | null): string {
@@ -105,12 +125,6 @@ export function formatCountdown(sec: number | null): string {
   return `T-${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`;
 }
 
-// Cassini hit ~34.2 km/s at atmospheric entry.
 export function getFinaleVelocityKms(t: number): number {
-  const ph = getFinaleSubphase(t);
-  if (ph === "pre")    return 8 + (t - SUBPHASE_THRESHOLDS.pre) * 100;
-  if (ph === "dives")  return 17 + getFinaleSubphaseProgress(t) * 6;
-  if (ph === "final5") return 22 + getFinaleSubphaseProgress(t) * 6;
-  if (ph === "plunge") return 28 + getFinaleSubphaseProgress(t) * 7;
-  return 34.5;
+  return realOrbit(t).speedKms;
 }
