@@ -228,14 +228,5 @@ export function eventsAllOutOfReach(
   );
 }
 
-// Ring-crossing flash trigger times: RING DIVE's B-ring punch-through, then
-// one each for the five Final Five atmospheric passes. stateAt.ts consumes
-// the same list, and finaleOrbit.test.ts pins the first to the trajectory.
-export const RING_CROSSING_T_VALUES: number[] = [
-  0.981872, // ring_dive: B-ring punch-through
-  0.995565,
-  0.996453,
-  0.99734,
-  0.998228,
-  0.999115, // Final Five
-];
+// Ring-plane crossings of the two gap dives.
+export const RING_CROSSING_T_VALUES: number[] = [0.981362, 0.988106];

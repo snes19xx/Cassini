@@ -102,8 +102,8 @@ Dedicated close-up studies of Saturn's icy moons, each framed with a proportiona
 
 Cassini's dramatic final phase:
 
-- Swing Around (`finale_swing_around`, t = 0.945 to 0.978): High-inclination orbit soaring over Saturn's north pole and hexagonal jet stream.
-- Ring Dive (`finale_ring_dive`, t = 0.978 to 0.994677): Cassini punches through the ring plane and threads the narrow gap inside the D ring at 34 km/s. Users can switch between third-person chase, forward velocity POV, and wide orbital camera modes.
+- Swing Around (`finale_swing_around`, t = 0.945 to 0.978): High-inclination orbit soaring over Saturn's north pole and hexagonal jet stream, then passing just outside the F ring.
+- Ring Dive (`finale_ring_dive`, t = 0.978 to 0.994677): Cassini dives twice through the narrow gap between Saturn and the D ring, at about 34 km/s. Users can switch between third-person chase, forward velocity POV, and wide orbital camera modes.
 - Saturn's Atmosphere (`finale_atmospheric`, t = 0.994677 to 0.999115): The terminal entry. Cassini enters the upper atmosphere at 9.4 degrees north latitude. The scene transitions to a soft cloud deck shader, horizon haze gradient, and glowing entry contrail.
 - End of Mission (`finale_disintegration`, t = 0.999115 to 1.000): Cassini experiences peak thermal heating, aerodynamic tumbling, and vehicle disintegration. The screen flashes to white and transitions to an interactive loss-of-signal card plotting the carrier signal decay at 11:55:46 UTC on September 15, 2017.
 
@@ -139,7 +139,7 @@ I used several deliberate liberties were taken to create an engaging visual expe
 1. Mission Duration: The real twenty-year mission is compressed into 5 minutes. Time accelerates during empty cruise and slows down during close encounters and entry.
 2. Coordinate Systems: Units and scales are authored per scene. Moons do not move along continuous Keplerian orbits around Saturn; each tableau places its focal body at the local origin to provide smooth camera framing.
 3. Apparent Moon Radii: Moon sizes in solo tableaus are stylized (Titan radius 50, Mimas radius 18). In reality, Titan is 13 times larger than Mimas; using true scale would reduce Mimas to a single pixel on screen.
-4. Ring Crossings: The real Grand Finale performed 22 ring-gap crossings. The visualization has only six key passes (including the B-ring penetration and the Final Five) to keep the scrubber readable and visually distinct.
+4. Ring Crossings: The real Grand Finale performed 22 ring-gap crossings. The visualization flies two of them, while the panel counts all 22 on their real dates. The timeline marks the 1st, 11th, 18th and 22nd to stay readable.
 5. Atmospheric Entry: The terminal fireball, plasma trail, and meteor breakup are timed to dramatic cinematic cues inspired by a NASA JPL video rather than a computational ablation model.
 6. Multi-Moon Alignments: The Family Portrait and Three Crescents tableaus preserve accurate moon spin axes and relative sizes, but camera distances and backdrop placements are tuned to match the famous photographs within an interactive viewport.
 

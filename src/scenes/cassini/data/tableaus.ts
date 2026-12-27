@@ -473,9 +473,7 @@ export const TABLEAUS: Tableau[] = [
     effects: { crescentLighting: true, hideCassini: true, rings: true },
   },
 
-  // Northern pass over the pole, periapse just outside the F ring, out to
-  // apoapse. Position comes from finaleOrbit; the offset is its start point
-  // and the camera is the wide-mode preset.
+  // Pass over the north pole and just outside the F ring, out to apoapse.
   {
     id: "finale_swing_around",
     kind: "finale",
@@ -491,8 +489,7 @@ export const TABLEAUS: Tableau[] = [
     effects: { rings: true },
   },
 
-  // From apoapse, punch through the B ring, back out, then thread the D-ring
-  // gap and end at periapse. The offset is the apoapse start.
+  // Two dives through the gap inside the D ring, then the fall to the cloud tops.
   {
     id: "finale_ring_dive",
     kind: "finale",

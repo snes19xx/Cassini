@@ -8,9 +8,10 @@ export const DIVE_T_END = TERMINAL_T_START;
 
 export const APOAPSE = 1400;
 export const SWING_PERIAPSE = 445;
-export const B_RING_PERIAPSE = 300;
-// Real gap passes: 1,600 to 3,900 km, 5 to 12 units.
-export const GAP_PERIAPSE = 190;
+// About 3,010 km up, like the first gap dive.
+export const FIRST_DIVE_PERIAPSE = 189;
+// About 1,670 km up, like the Final Five.
+export const LAST_DIVE_PERIAPSE = 185;
 export const CLOUD_TOPS = 180;
 // Spacecraft scale in SWING AROUND and RING DIVE: about 6.5 units.
 export const ORBITAL_MODEL_SCALE = 0.25;
@@ -45,6 +46,7 @@ const OMEGA =
 const TABLE_SIZE = 1024;
 
 interface Leg {
+  periapse: number;
   a: number;
   e: number;
   /** Clock (display t) at the leg's start and end. */
@@ -104,7 +106,7 @@ function buildLeg(
     s[i] = i === 0 ? s0 : s[i - 1]! + 0.5 * (prev + rate) * (E[i]! - E[i - 1]!);
     prev = rate;
   }
-  return { a, e, s0, s1: s[TABLE_SIZE - 1]!, E, s };
+  return { periapse, a, e, s0, s1: s[TABLE_SIZE - 1]!, E, s };
 }
 
 /** Integral of weight over [E0, E1], and of f * weight where f runs 0 to 1. */
@@ -138,8 +140,8 @@ function entryLeg(): { periapse: number; E0: number; E1: number } {
 }
 
 export const DIVE_LEGS = [
-  { periapse: B_RING_PERIAPSE, E0: Math.PI, E1: 3 * Math.PI },
-  { periapse: GAP_PERIAPSE, E0: Math.PI, E1: 3 * Math.PI },
+  { periapse: FIRST_DIVE_PERIAPSE, E0: Math.PI, E1: 3 * Math.PI },
+  { periapse: LAST_DIVE_PERIAPSE, E0: Math.PI, E1: 3 * Math.PI },
   entryLeg(),
 ] as const;
 
@@ -200,11 +202,8 @@ function eccentricAnomalyAtClock(leg: Leg, s: number): number {
   return E[lo]! + (E[hi]! - E[lo]!) * f;
 }
 
-/** Cassini's position on the finale orbit at t, clamped to the two tableaus. */
-export function finaleOrbitPosition(
-  t: number,
-  out: THREE.Vector3,
-): THREE.Vector3 {
+/** Active leg and eccentric anomaly at t, clamped to the two tableaus. */
+function legAt(t: number): { leg: Leg; E: number } {
   const tc = Math.max(SWING_T_START, Math.min(DIVE_T_END, t));
   const s = missionToDisplay(tc);
   let leg = LEGS[LEGS.length - 1]!;
@@ -215,7 +214,30 @@ export function finaleOrbitPosition(
     }
   }
   const sc = Math.max(leg.s0, Math.min(leg.s1, s));
-  return positionAt(leg, eccentricAnomalyAtClock(leg, sc), out);
+  return { leg, E: eccentricAnomalyAtClock(leg, sc) };
+}
+
+/** Cassini's position on the finale orbit at t. */
+export function finaleOrbitPosition(
+  t: number,
+  out: THREE.Vector3,
+): THREE.Vector3 {
+  const { leg, E } = legAt(t);
+  return positionAt(leg, E, out);
+}
+
+/** True anomaly, periapse and radius of the drawn orbit at t, in scene units. */
+export function finaleOrbitState(t: number): {
+  trueAnomaly: number;
+  periapse: number;
+  radius: number;
+} {
+  const { leg, E } = legAt(t);
+  return {
+    trueAnomaly: trueAnomaly(E, leg.e),
+    periapse: leg.periapse,
+    radius: leg.a * (1 - leg.e * Math.cos(E)),
+  };
 }
 
 export interface RingDiveSample {

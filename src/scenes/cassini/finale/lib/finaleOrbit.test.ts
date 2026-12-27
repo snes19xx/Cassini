@@ -68,12 +68,11 @@ describe("finaleOrbit", () => {
     }
   });
 
-  it("has three periapses: outside the F ring, in the B ring, in the gap", () => {
+  it("has three periapses: outside the F ring, in the gap, in the gap", () => {
     const radii = periapses().map((p) => p.length());
     expect(radii).toHaveLength(3);
     expect(radii[0]).toBeGreaterThan(RING_OUTER);
-    expect(radii[1]).toBeGreaterThan(RING_INNER);
-    expect(radii[1]).toBeLessThan(RING_OUTER);
+    expect(radii[1]).toBeLessThan(RING_INNER);
     expect(radii[2]).toBeLessThan(RING_INNER);
   });
 
@@ -124,17 +123,19 @@ describe("finaleOrbit", () => {
     }
   });
 
-  it("crosses the ring plane outside the F ring, in the rings, then in the gap", () => {
+  it("crosses the ring plane outside the F ring, then twice in the gap", () => {
     const radii = nearCrossings().map((c) => c.r);
     expect(radii).toHaveLength(3);
     expect(radii[0]).toBeGreaterThan(RING_OUTER);
-    expect(radii[1]).toBeGreaterThan(RING_INNER);
-    expect(radii[1]).toBeLessThan(RING_OUTER);
+    expect(radii[1]).toBeLessThan(RING_INNER);
     expect(radii[2]).toBeLessThan(RING_INNER);
   });
 
-  it("matches the B-ring crossing listed in phases.ts", () => {
-    const punch = nearCrossings()[1]!;
-    expect(RING_CROSSING_T_VALUES[0]).toBeCloseTo(punch.t, 5);
+  it("matches the gap crossings listed in phases.ts", () => {
+    const gap = nearCrossings().slice(1);
+    expect(RING_CROSSING_T_VALUES).toHaveLength(gap.length);
+    gap.forEach((c, i) => {
+      expect(RING_CROSSING_T_VALUES[i]).toBeCloseTo(c.t, 5);
+    });
   });
 });
