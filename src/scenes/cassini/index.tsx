@@ -4,7 +4,7 @@
 import "./lib/loaderBase";
 import { OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useRef } from "react";
+import { type ComponentRef, Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { Projector } from "../../components/Labels/Projector";
 import { useMissionStore } from "../../store/missionStore";
@@ -18,8 +18,10 @@ import {
 import { FinalePlungeCamera } from "./finale/parts/FinalePlungeCamera";
 import { PrewarmTerminal } from "./finale/parts/PrewarmTerminal";
 import { RingDiveCameraDriver } from "./finale/parts/RingDiveCameraDriver";
+import { perFrame } from "./lib/frameClock";
 import { titanCameraMode } from "./lib/titanCamera";
 import { useTransitionStore } from "./lib/useTransitionStore";
+import { FrameClock } from "./parts/FrameClock";
 import { MissionTimeAdvancer } from "./parts/MissionTimeAdvancer";
 import { SceneLighting } from "./parts/SceneLighting";
 import { TableauResolver } from "./parts/TableauResolver";
@@ -29,6 +31,8 @@ import { TransitionDriver } from "./parts/TransitionDriver";
 import { Spacecraft } from "./Spacecraft";
 
 const CHASE_ZOOM_MIN = 15;
+// Glide after a drag, per frame at 60 fps.
+const DRAG_DAMPING = 0.05;
 
 function SceneControls() {
   const inspectionLocked = useMissionStore(
@@ -81,10 +85,19 @@ function SceneControls() {
     (s) => getActiveTableau(s.currentT).orbitLimits,
   );
 
+  // OrbitControls turns and glides by a set amount per update.
+  const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null);
+  useFrame((_, delta) => {
+    if (!controlsRef.current) return;
+    const dt = Math.min(0.1, delta);
+    controlsRef.current.autoRotateSpeed = autoRotateSpeed * dt * 60;
+    controlsRef.current.dampingFactor = perFrame(DRAG_DAMPING, dt);
+  }, -2);
+
   return (
     <OrbitControls
+      ref={controlsRef}
       autoRotate={autoRotate}
-      autoRotateSpeed={autoRotateSpeed}
       makeDefault
       minDistance={zoomMin}
       maxDistance={zoomMax}
@@ -150,6 +163,7 @@ export function CassiniScene() {
     >
       <CameraAndRendererSetup />
       <PixelAlignedCanvas />
+      <FrameClock />
       <MissionTimeAdvancer />
       <SceneEnvironment />
       <TextureServiceDriver />

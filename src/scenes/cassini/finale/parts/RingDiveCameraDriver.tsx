@@ -15,12 +15,11 @@ import {
 import { DEFAULT_TABLEAU_FOV, getActiveTableau } from "../../data/tableaus";
 import { missionToDisplay } from "../../lib/tRemap";
 import { useTransitionStore } from "../../lib/useTransitionStore";
-import { chaseCameraPose } from "../lib/chaseCamera";
+import { chaseCameraPose, dampChaseHeading } from "../lib/chaseCamera";
 import type { RingDiveSample } from "../lib/finaleOrbit";
 import { getRingDiveSample } from "../lib/ringDiveTrajectory";
 import { getSwingAroundSample } from "../lib/swingAroundTrajectory";
 
-const CHASE_FWD_DAMP = 3;
 const BLEND_IN_MS = 1500;
 // Arriving by scrub or playback from THREE CRESCENTS eases out of its
 // telephoto pose. A timeline jump cuts straight to the chase instead.
@@ -309,8 +308,8 @@ export function RingDiveCameraDriver() {
       if (snapChase || seeked || jumped) {
         chaseFwd.copy(fwd);
       } else {
-        const k = 1 - Math.exp(-CHASE_FWD_DAMP * Math.min(delta, 0.1));
-        chaseFwd.lerp(fwd, k);
+        const speed = store.isPlaying ? store.playbackSpeed : 1;
+        dampChaseHeading(chaseFwd, fwd, delta, speed);
       }
       chaseCameraPose(
         pos,

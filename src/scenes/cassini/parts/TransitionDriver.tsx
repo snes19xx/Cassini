@@ -12,6 +12,7 @@ import { isOrbitalTableau, isTerminalTableau } from "../data/missionConstants";
 import { DEFAULT_TABLEAU_FOV, getActiveTableau } from "../data/tableaus";
 import { TITAN_TABLEAU_ID, isArrivalTableau } from "../arrival/lib/arrivalShot";
 import { cassiniWorldPos } from "../lib/cassiniAnchor";
+import { frameNowMs } from "../lib/frameClock";
 import {
   buildTraverseFor,
   sampleTraverse,
@@ -169,7 +170,7 @@ export function TransitionDriver() {
         ? camera.fov
         : DEFAULT_TABLEAU_FOV;
     endFovRef.current = tab.camera.fov ?? DEFAULT_TABLEAU_FOV;
-    startMsRef.current = performance.now();
+    startMsRef.current = frameNowMs();
     durationMsRef.current = flyDurationFor(
       startPosRef.current.distanceTo(endPosRef.current),
       startTargetRef.current.distanceTo(endTargetRef.current),

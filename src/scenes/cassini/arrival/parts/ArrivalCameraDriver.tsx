@@ -8,6 +8,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { getActiveTableau } from "../../data/tableaus";
+import { frameNowMs } from "../../lib/frameClock";
 import { useTransitionStore } from "../../lib/useTransitionStore";
 import {
   ARRIVAL_SNAP_RATIO,
@@ -167,8 +168,8 @@ export function ArrivalCameraDriver() {
         );
         const snap = !Number.isFinite(offBy) || offBy > ARRIVAL_SNAP_RATIO;
         blendStartRef.current = snap
-          ? performance.now() - BLEND_MS
-          : performance.now();
+          ? frameNowMs() - BLEND_MS
+          : frameNowMs();
         blendFromRadiusRef.current = _sph.radius;
         blendFromPolarRef.current = _sph.phi;
         zoomRef.current = 1;
@@ -181,7 +182,7 @@ export function ArrivalCameraDriver() {
       }
 
       const b = smoothstep01(
-        (performance.now() - blendStartRef.current) / BLEND_MS,
+        (frameNowMs() - blendStartRef.current) / BLEND_MS,
       );
       const radius = THREE.MathUtils.lerp(
         blendFromRadiusRef.current,

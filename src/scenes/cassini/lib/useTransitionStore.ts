@@ -2,6 +2,7 @@
 // constants and the moons' scales land on the frame the camera lands.
 
 import { create } from "zustand";
+import { frameNowMs } from "./frameClock";
 import type { TraverseShot } from "./traverseShot";
 
 export type TransitionPhase = "idle" | "flying";
@@ -53,7 +54,7 @@ export function beginTransitionFrame(): void {
     frameTraverse = null;
     return;
   }
-  const elapsed = performance.now() - s.flyStartMs;
+  const elapsed = frameNowMs() - s.flyStartMs;
   const tNorm = Math.min(1, Math.max(0, elapsed / s.flyDurationMs));
   const e = easeInOutCubic(tNorm);
   frameFly = { isFly: true, e, tNorm };

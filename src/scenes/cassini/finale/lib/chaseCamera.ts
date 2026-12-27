@@ -3,6 +3,7 @@ import { SWING_T_END, SWING_T_START } from "./finaleOrbit";
 
 // Model is ~6.5 units at ORBITAL_MODEL_SCALE.
 export const CHASE_DIST = 40;
+const CHASE_FWD_DAMP = 3;
 const HORIZON_LIFT = THREE.MathUtils.degToRad(10);
 const MAX_PITCH = THREE.MathUtils.degToRad(88);
 const SATURN_R = 180;
@@ -24,6 +25,17 @@ function northUpWeight(t: number): number {
   if (t >= NORTH_UP_BLEND_END) return 0;
   const x = (t - NORTH_UP_HOLD_END) / (NORTH_UP_BLEND_END - NORTH_UP_HOLD_END);
   return 1 - x * x * (3 - 2 * x);
+}
+
+/** Damps the chase heading toward `fwd` over a frame, in playback time. */
+export function dampChaseHeading(
+  heading: THREE.Vector3,
+  fwd: THREE.Vector3,
+  delta: number,
+  playbackSpeed: number,
+): void {
+  const played = Math.min(delta, 0.1) * playbackSpeed;
+  heading.lerp(fwd, 1 - Math.exp(-CHASE_FWD_DAMP * played));
 }
 
 /**
