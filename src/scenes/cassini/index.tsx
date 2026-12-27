@@ -129,6 +129,8 @@ function CameraAndRendererSetup() {
     camera.layers.enable(1);
     gl.toneMapping = THREE.NoToneMapping;
     gl.toneMappingExposure = 1.0;
+    // Reading shader logs back stalls the first draw of each material.
+    gl.debug.checkShaderErrors = import.meta.env.DEV;
   }, [camera, gl]);
   return null;
 }

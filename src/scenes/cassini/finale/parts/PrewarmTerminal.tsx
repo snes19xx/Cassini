@@ -11,7 +11,7 @@ import {
   EffectPass,
   RenderPass,
 } from "postprocessing";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useMissionStore } from "../../../../store/missionStore";
 import { HULL_GROUP_NAME } from "../../Spacecraft";
@@ -31,6 +31,10 @@ type Phase = "pending" | "warming" | "done";
 // Keeps the warm out of the opening settle, after texture decodes and
 // first-paint shader compiles.
 const WARM_HOLDOFF_MS = 8000;
+// Holdoff from the first hull while nothing is playing.
+const PAUSED_HOLDOFF_MS = 4000;
+// FAMILY PORTRAIT, still enough to hide the compile during playback.
+const QUIET_T = 0.81;
 const COMPILE_BUDGET_MS = 1500;
 // Backstop against a wedged compileAsync; the warm window always closes.
 const WARM_MAX_MS = 4000;
@@ -125,18 +129,47 @@ export function PrewarmTerminal() {
   const deckMaterial = useMemo(() => createTerminalDeckMaterial(), []);
   useEffect(() => () => deckMaterial.dispose(), [deckMaterial]);
 
+  const hullReady = useMissionStore((s) => s.hullReady);
+  const startedRef = useRef(false);
+  const start = useCallback(() => {
+    if (startedRef.current || warmed) return;
+    startedRef.current = true;
+    const t = useMissionStore.getState().currentT;
+    if (isTerminalTableau(getActiveTableau(t).id)) {
+      warmed = true;
+      setPhase("done");
+      return;
+    }
+    setPhase("warming");
+  }, []);
+
+  useEffect(() => {
+    if (warmed || !hullReady) return;
+    const id = setTimeout(() => {
+      if (!useMissionStore.getState().isPlaying) start();
+    }, PAUSED_HOLDOFF_MS);
+    return () => clearTimeout(id);
+  }, [hullReady, start]);
+
   useEffect(() => {
     if (warmed) return;
     let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
     const kick = () => {
-      if (cancelled || warmed) return;
-      const t = useMissionStore.getState().currentT;
-      if (isTerminalTableau(getActiveTableau(t).id)) {
-        warmed = true;
-        setPhase("done");
+      if (cancelled) return;
+      const quiet = () => {
+        const { isPlaying, currentT } = useMissionStore.getState();
+        return !isPlaying || currentT >= QUIET_T;
+      };
+      if (quiet()) {
+        start();
         return;
       }
-      setPhase("warming");
+      unsubscribe = useMissionStore.subscribe(() => {
+        if (!quiet()) return;
+        unsubscribe?.();
+        start();
+      });
     };
     let idleId: number | undefined;
     let idleTimeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -150,11 +183,12 @@ export function PrewarmTerminal() {
     }, WARM_HOLDOFF_MS);
     return () => {
       cancelled = true;
+      unsubscribe?.();
       clearTimeout(holdId);
       if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
       if (idleTimeoutId !== undefined) clearTimeout(idleTimeoutId);
     };
-  }, []);
+  }, [start]);
 
   // Second pass caches the +1-light permutation TerminalSunFill adds.
   useEffect(() => {
