@@ -258,7 +258,7 @@ export const TABLEAUS: Tableau[] = [
     moonEffectiveRadius: 32,
     cassiniOffset: [44, 10, 26],
     camera: {
-      pos: [70, 30, 160],
+      pos: [188, -12, 188],
       lookAt: [0, 0, 0],
     },
     zoom: { minDist: 44, maxDist: 1800 },
@@ -280,12 +280,12 @@ export const TABLEAUS: Tableau[] = [
     moonEffectiveRadius: 18,
     cassiniOffset: [28, -4, 14],
     camera: {
-      pos: [42, 15, 95],
+      pos: [58, -14, 123],
       lookAt: [0, 0, 0],
     },
     zoom: { minDist: 26, maxDist: 1400 },
     saturnBackdrop: {
-      pos: [-650, -40, -520],
+      pos: [-650, 0, -520],
       scale: 1.4,
     },
     effects: { rings: true },
@@ -325,7 +325,7 @@ export const TABLEAUS: Tableau[] = [
     moonEffectiveRadius: 28,
     cassiniOffset: [38, -10, 20],
     camera: {
-      pos: [60, 22, 140],
+      pos: [99, 35, 171],
       lookAt: [0, 0, 0],
     },
     zoom: { minDist: 38, maxDist: 1700 },
@@ -347,7 +347,7 @@ export const TABLEAUS: Tableau[] = [
     moonEffectiveRadius: 30,
     cassiniOffset: [42, 8, 22],
     camera: {
-      pos: [68, 28, 150],
+      pos: [97, -12, 208],
       lookAt: [0, 0, 0],
     },
     zoom: { minDist: 42, maxDist: 1700 },

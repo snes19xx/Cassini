@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useLiveLabelAnchors } from "../../hooks/useLiveLabelAnchors";
 import type { AnchorPoint } from "../../hooks/useProjectedPoints";
 import { useMissionStore, type ActiveModel } from "../../store/missionStore";
+import { flybyFor } from "./data/flybys";
 import { INSPECTION_VIEWS } from "./data/inspectionViews";
 import {
   HUYGENS_SEPARATION_T,
@@ -33,9 +34,14 @@ import {
 } from "./finale/lib/swingAroundTrajectory";
 import { cassiniWorldPos } from "./lib/cassiniAnchor";
 import { isArrivalTableau } from "./arrival/lib/arrivalShot";
+import { flybyPosition } from "./lib/flybyPath";
 import { orientationAt } from "./lib/orientationAt";
 import { stateAt } from "./lib/stateAt";
-import { traverseCassiniPos } from "./lib/traverseShot";
+import {
+  seatTraverseCassini,
+  traverseCassiniPos,
+  type TraverseShot,
+} from "./lib/traverseShot";
 import { getTraverseProgress } from "./lib/useTransitionStore";
 import { CassiniHuygensA, type CassiniAAnchors } from "./parts/CassiniHuygensA";
 import { CassiniHuygensAwithoutHuygens } from "./parts/CassiniHuygensAwithoutHuygens";
@@ -355,6 +361,7 @@ export function Spacecraft() {
   const livePosRef = useRef(new THREE.Vector3(0, 0, 0));
   // Tableau id from the previous frame, for the snap on the way out of the arrival.
   const prevTableauIdRef = useRef<string>("");
+  const prevShotRef = useRef<TraverseShot | null>(null);
   const goldShineOnRef = useRef(false);
   const orbitalScaleRef = useRef(ORBITAL_MODEL_SCALE);
   const driftClockRef = useRef(0);
@@ -377,6 +384,7 @@ export function Spacecraft() {
     } else {
       livePosRef.current.set(0, 0, 0);
     }
+    flybyPosition(tableau.id, t, livePosRef.current);
     if (tableau.kind === "cruise") {
       liveDriftAmpRef.current = 6.5;
       liveDriftSpeedRef.current = 0.18;
@@ -402,6 +410,7 @@ export function Spacecraft() {
       const state = stateAt(t);
       const tableau = getActiveTableau(t);
       const traverseNow = getTraverseProgress();
+      const onFlyby = !traverseNow && flybyFor(tableau.id) !== null;
       groupRef.current.rotation.copy(orientationAt(t));
 
       const disintegrationAmount = state.effects.disintegration || 0;
@@ -425,12 +434,18 @@ export function Spacecraft() {
         // Cassini is hidden here (effects.hideCassini) and parks on the camera position.
         targetPosRef.current.copy(camera.position);
       } else if (traverseNow) {
+        if (traverseNow.shot !== prevShotRef.current) {
+          seatTraverseCassini(traverseNow.shot, livePosRef.current, t);
+        }
         // Fly the corridor, sampled off the shared curve.
         traverseCassiniPos(
           traverseNow.shot,
           traverseNow.e,
+          t,
           targetPosRef.current,
         );
+      } else if (onFlyby) {
+        flybyPosition(tableau.id, t, targetPosRef.current);
       } else if (tableau.cassiniOffset) {
         targetPosRef.current.set(
           tableau.cassiniOffset[0],
@@ -440,14 +455,16 @@ export function Spacecraft() {
       } else {
         targetPosRef.current.set(0, 0, 0);
       }
+      prevShotRef.current = traverseNow?.shot ?? null;
 
       if (
+        onFlyby ||
         tableau.id === "finale_swing_around" ||
         tableau.id === "finale_ring_dive" ||
         isTerminalTableau(tableau.id) ||
         isArrivalTableau(tableau.id)
       ) {
-        // Orbital tableaus: trajectory IS the position, no drift or damping.
+        // The trajectory IS the position here, no drift or damping.
         groupRef.current.position.copy(targetPosRef.current);
         livePosRef.current.copy(targetPosRef.current);
         groupRef.current.updateMatrix();
@@ -513,6 +530,14 @@ export function Spacecraft() {
           if (!Number.isFinite(liveDriftSpeedRef.current)) {
             liveDriftSpeedRef.current = driftSpeedTarget;
           }
+          // Flyby paths have no drift.
+          const drift = traverseNow
+            ? THREE.MathUtils.lerp(
+                flybyFor(traverseNow.shot.fromId) ? 0 : 1,
+                flybyFor(traverseNow.shot.toId) ? 0 : 1,
+                traverseNow.e,
+              )
+            : 1;
           const driftAmp = liveDriftAmpRef.current;
           const driftSpeed = liveDriftSpeedRef.current;
           const driftX = Math.sin(c * driftSpeed) * driftAmp;
@@ -522,9 +547,9 @@ export function Spacecraft() {
           const bobY = Math.sin(c * 0.45 + 1.7) * 0.06;
           const bobZ = Math.cos(c * 0.5 + 0.9) * 0.05;
           groupRef.current.position.set(
-            live.x + driftX + bobX,
-            live.y + driftY + bobY,
-            live.z + driftZ + bobZ,
+            live.x + (driftX + bobX) * drift,
+            live.y + (driftY + bobY) * drift,
+            live.z + (driftZ + bobZ) * drift,
           );
         }
       }
