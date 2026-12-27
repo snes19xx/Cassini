@@ -1,4 +1,5 @@
 import { getActiveTableau } from "@/scenes/cassini/data/tableaus";
+import { inDescentView } from "@/scenes/cassini/lib/titanCamera";
 import { LightingMode, useMissionStore } from "@/store/missionStore";
 import styles from "./MoonLightingToggle.module.css";
 
@@ -20,7 +21,11 @@ export function MoonLightingToggle() {
   const tableauKind = useMissionStore((s) => getActiveTableau(s.currentT).kind);
   const renderMode = useMissionStore((s) => s.renderMode);
 
-  if (tableauKind !== "moon") return null;
+  const descending = useMissionStore((s) =>
+    inDescentView(s.currentT, s.titanCameraOverride),
+  );
+
+  if (tableauKind !== "moon" || descending) return null;
   // Editorial theme locks lighting to Full
   if (renderMode === "editorial") return null;
 

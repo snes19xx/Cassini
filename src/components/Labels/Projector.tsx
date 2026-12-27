@@ -14,6 +14,7 @@ import {
 } from "@/scenes/cassini/data/missionConstants";
 import { getMoonFact, moonLabelledIn } from "@/scenes/cassini/data/moonFacts";
 import { getActiveTableau } from "@/scenes/cassini/data/tableaus";
+import { inDescentView } from "@/scenes/cassini/lib/titanCamera";
 import { moonWorldPositions } from "@/scenes/cassini/parts/TableauMoonRenderer";
 import { labelAnchorsRef } from "@/scenes/cassini/Spacecraft";
 import { useMissionStore } from "@/store/missionStore";
@@ -63,6 +64,10 @@ export function Projector() {
   const inspectionView = useMissionStore((s) => s.inspectionView);
   const inAtmosphere = useMissionStore(
     (s) => getActiveTableau(s.currentT).id === ATMOSPHERE_TABLEAU_ID,
+  );
+
+  const descending = useMissionStore((s) =>
+    inDescentView(s.currentT, s.titanCameraOverride),
   );
 
   const dotsRef = useRef<Record<string, HTMLDivElement | null>>({});
@@ -319,7 +324,7 @@ export function Projector() {
     }
   });
 
-  if (!showLabels || inAtmosphere) return null;
+  if (!showLabels || inAtmosphere || descending) return null;
 
   return (
     <Html fullscreen style={{ pointerEvents: "none" }}>

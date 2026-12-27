@@ -1,4 +1,5 @@
 import { getActiveTableau } from "@/scenes/cassini/data/tableaus";
+import { inDescentView } from "@/scenes/cassini/lib/titanCamera";
 import {
   EnceladusSpectralMode,
   TitanSpectralMode,
@@ -67,7 +68,10 @@ export function SpectralSelector() {
 
   const isTitan = tableauId === "titan_huygens";
   const isEnceladus = tableauId === "enceladus";
-  const visible = isTitan || isEnceladus;
+  const descending = useMissionStore((s) =>
+    inDescentView(s.currentT, s.titanCameraOverride),
+  );
+  const visible = (isTitan && !descending) || isEnceladus;
 
   const [pulse, setPulse] = useState(false);
   const hasPulsed = useRef(false);

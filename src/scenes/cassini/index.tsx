@@ -29,6 +29,7 @@ import { TextureServiceDriver } from "./parts/TextureServiceDriver";
 import { TitanShoulderCamera } from "./parts/TitanShoulderCamera";
 import { TransitionDriver } from "./parts/TransitionDriver";
 import { Spacecraft } from "./Spacecraft";
+import { TitanDescent } from "./titan/TitanDescent";
 
 const CHASE_ZOOM_MIN = 15;
 // Glide after a drag, per frame at 60 fps.
@@ -180,6 +181,7 @@ export function CassiniScene() {
       <TransitionDriver />
       <RingDiveCameraDriver />
       <TitanShoulderCamera />
+      <TitanDescent />
       <FinalePlungeCamera />
       <AtmosphericHaze />
       <CassiniMeteor />

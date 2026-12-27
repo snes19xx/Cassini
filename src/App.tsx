@@ -26,6 +26,7 @@ import {
   findActiveTableauIndex,
   getActiveTableau,
 } from "./scenes/cassini/data/tableaus";
+import { inDescentView } from "./scenes/cassini/lib/titanCamera";
 import { Whiteout } from "./scenes/cassini/finale/parts/Whiteout";
 import { CameraDebug } from "./scenes/cassini/finale/ui/CameraDebug";
 import { CassiniDebug } from "./scenes/cassini/finale/ui/CassiniDebug";
@@ -300,11 +301,16 @@ export default function App() {
   const inTerminalPhase = useMissionStore(
     (s) => s.currentT >= TERMINAL_T_START,
   );
+  const photorealOnly = useMissionStore(
+    (s) =>
+      s.currentT >= TERMINAL_T_START ||
+      inDescentView(s.currentT, s.titanCameraOverride),
+  );
   useEffect(() => {
     const s = useMissionStore.getState();
-    if (inTerminalPhase) s.enterTerminalTheme();
+    if (photorealOnly) s.enterTerminalTheme();
     else s.exitTerminalTheme();
-  }, [inTerminalPhase]);
+  }, [photorealOnly]);
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = renderMode;
