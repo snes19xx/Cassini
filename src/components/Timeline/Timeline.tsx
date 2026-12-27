@@ -2,7 +2,7 @@ import { useThrottledMissionT } from "@/hooks/useThrottledMissionT";
 import { formatMissionDate } from "@/scenes/cassini/data/missionDates";
 import { SEEK_MAX_T, clampSeekT } from "@/scenes/cassini/data/missionConstants";
 import { getActiveTableau } from "@/scenes/cassini/data/tableaus";
-import { DIVES } from "@/scenes/cassini/finale/data/diveTable";
+import { DIVES, DIVE_MARKS } from "@/scenes/cassini/finale/data/diveTable";
 import { PlaybackSpeed, useMissionStore } from "@/store/missionStore";
 import {
   Fragment,
@@ -331,7 +331,7 @@ export function Timeline() {
 
           {activeTableau.kind === "finale" && (
             <div className={styles.dives}>
-              {DIVES.map((d) => (
+              {DIVE_MARKS.map((d) => (
                 <button
                   key={d.index}
                   type="button"

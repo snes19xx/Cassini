@@ -5,7 +5,6 @@ import { SOI_BURN_T_START } from "@/scenes/cassini/data/missionConstants";
 import { stateAt } from "@/scenes/cassini/lib/stateAt";
 import {
   BODY_CONTENT,
-  RING_CROSSING_T_VALUES,
   eventsAllOutOfReach,
   findActiveEvent,
 } from "@/scenes/cassini/data/phases";
@@ -14,7 +13,6 @@ import {
   tToDateMs,
 } from "@/scenes/cassini/data/missionDates";
 import {
-  TABLEAUS,
   getActiveTableau,
   getBodyContentId,
 } from "@/scenes/cassini/data/tableaus";
@@ -85,19 +83,6 @@ function approxVelocity(t: number): number {
   const baseV = 12 + Math.sin(orbitPhase * Math.PI) * 16;
   if (t < 0.98) return baseV;
   return baseV + (t - 0.98) * 120;
-}
-
-// Tracks the tableau window so a retime can't leave this stale.
-const RING_DIVE_T_START =
-  TABLEAUS.find((tab) => tab.id === "finale_ring_dive")?.tStart ?? 0.978;
-
-function currentRingDive(t: number): number {
-  if (t < 0.9804) return 0;
-  for (let i = 0; i < RING_CROSSING_T_VALUES.length; i++) {
-    const ct = RING_CROSSING_T_VALUES[i];
-    if (ct !== undefined && t < ct + 0.002) return i + 1;
-  }
-  return RING_CROSSING_T_VALUES.length;
 }
 
 // Slides to keep the active event visible when a body has more than this.
@@ -204,8 +189,6 @@ export function InfoPanel() {
 
   const isCruise = currentT < SOI_BURN_T_START;
   const isHuygensWindow = currentT >= 0.361 && currentT <= 0.42;
-  const isGrandFinale = currentT >= RING_DIVE_T_START;
-  const rDive = currentRingDive(currentT);
 
   const cyclePage = (dir: 1 | -1) => {
     const idx = PAGE_ORDER.indexOf(page);
@@ -282,8 +265,6 @@ export function InfoPanel() {
           lightDelaySec={lightDelaySec}
           isCruise={isCruise}
           isHuygensWindow={isHuygensWindow}
-          isGrandFinale={isGrandFinale}
-          rDive={rDive}
           tableauId={activeTableau.id}
           currentT={currentT}
         />
@@ -311,8 +292,6 @@ export function InfoPanel() {
               lightDelaySec={lightDelaySec}
               isCruise={isCruise}
               isHuygensWindow={isHuygensWindow}
-              isGrandFinale={isGrandFinale}
-              rDive={rDive}
               tableauId={activeTableau.id}
               currentT={currentT}
             />
@@ -378,8 +357,6 @@ function SpacecraftSection({
   lightDelaySec,
   isCruise,
   isHuygensWindow,
-  isGrandFinale,
-  rDive,
   tableauId,
   currentT,
 }: {
@@ -389,8 +366,6 @@ function SpacecraftSection({
   lightDelaySec: number;
   isCruise: boolean;
   isHuygensWindow: boolean;
-  isGrandFinale: boolean;
-  rDive: number;
   tableauId: string;
   currentT: number;
 }) {
@@ -407,12 +382,6 @@ function SpacecraftSection({
           label="Light delay"
           value={`${(lightDelaySec / 60).toFixed(1)} min`}
         />
-        {isGrandFinale && rDive > 0 && (
-          <Stat
-            label="Ring dive"
-            value={`${rDive} / ${RING_CROSSING_T_VALUES.length}`}
-          />
-        )}
       </div>
 
       {isHuygensWindow && (

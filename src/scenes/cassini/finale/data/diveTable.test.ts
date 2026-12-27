@@ -1,16 +1,13 @@
-// DIVES zips RING_CROSSING_T_VALUES against DIVE_META positionally. A length
-// change on either side mislabels every tick.
-
 import { tToDateMs } from "@/scenes/cassini/data/missionDates";
-import { RING_CROSSING_T_VALUES } from "@/scenes/cassini/data/phases";
+import { TABLEAUS } from "@/scenes/cassini/data/tableaus";
 import { describe, expect, it } from "vitest";
-import { DIVES } from "./diveTable";
-
-const DAY = 86400000;
+import { DIVES, DIVE_MARKS, currentDiveIndex } from "./diveTable";
 
 describe("the dive comb", () => {
-  it("has one row per modelled crossing", () => {
-    expect(DIVES).toHaveLength(RING_CROSSING_T_VALUES.length);
+  it("has all 22 dives", () => {
+    expect(DIVES.map((d) => d.index)).toEqual(
+      Array.from({ length: 22 }, (_, i) => i + 1),
+    );
   });
 
   it("runs in chronological order on both clocks", () => {
@@ -20,17 +17,34 @@ describe("the dive comb", () => {
     }
   });
 
-  it("captions each tick close to where it actually sits", () => {
-    // Dates and t drift apart in the terminal tableau; 90 days still
-    // catches a row from the wrong month.
+  it("sits inside the ring dive tableau", () => {
+    const tab = TABLEAUS.find((x) => x.id === "finale_ring_dive")!;
     for (const d of DIVES) {
-      const drift = Math.abs(d.dateMs - tToDateMs(d.t)) / DAY;
-      expect(drift, `${d.date} at t=${d.t}`).toBeLessThan(90);
+      expect(d.t, d.date).toBeGreaterThanOrEqual(tab.tStart);
+      expect(d.t, d.date).toBeLessThan(tab.tEnd);
     }
   });
 
-  it("marks the Final Five and nothing else", () => {
-    expect(DIVES.filter((d) => d.isFinalFive)).toHaveLength(5);
-    expect(DIVES[0]!.isFinalFive).toBe(false);
+  it("places each tick on its date", () => {
+    for (const d of DIVES) {
+      expect(Math.abs(tToDateMs(d.t) - d.dateMs), d.date).toBeLessThan(60000);
+    }
+  });
+
+  it("marks dives 18 to 22 as the Final Five", () => {
+    expect(DIVES.filter((d) => d.isFinalFive).map((d) => d.index)).toEqual([
+      18, 19, 20, 21, 22,
+    ]);
+  });
+
+  it("counts the dives flown", () => {
+    expect(currentDiveIndex(DIVES[0]!.t - 1e-6)).toBe(0);
+    for (const d of DIVES) expect(currentDiveIndex(d.t)).toBe(d.index);
+    expect(currentDiveIndex(1)).toBe(22);
+  });
+
+  it("picks the timeline marks from the table", () => {
+    expect(DIVE_MARKS.map((d) => d.index)).toEqual([1, 11, 18, 22]);
+    for (const d of DIVE_MARKS) expect(DIVES).toContain(d);
   });
 });
