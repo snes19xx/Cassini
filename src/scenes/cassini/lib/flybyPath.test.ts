@@ -64,6 +64,31 @@ describe("flybyPosition", () => {
     }
   });
 
+  it.each(IDS)("%s passes in plain view of the preset camera", (id) => {
+    const tab = byId(id);
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 1e5);
+    camera.position.fromArray(tab.camera.pos);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+
+    const cassini = at(id, flybyFor(id)!.t);
+    const ndc = cassini.clone().project(camera);
+    expect(Math.abs(ndc.x)).toBeLessThan(0.9);
+    // The timeline covers the bottom of the frame.
+    expect(ndc.y).toBeGreaterThan(-0.6);
+    expect(ndc.y).toBeLessThan(0.8);
+
+    const toCassini = cassini.clone().sub(camera.position);
+    const range = toCassini.length();
+    const ray = new THREE.Ray(camera.position, toCassini.normalize());
+    const moon = new THREE.Sphere(
+      new THREE.Vector3(),
+      tab.moonEffectiveRadius!,
+    );
+    const hit = ray.intersectSphere(moon, new THREE.Vector3());
+    if (hit) expect(hit.distanceTo(camera.position)).toBeGreaterThan(range);
+  });
+
   it.each(IDS)("%s covers FLYBY_SPAN miss distances", (id) => {
     const f = trajectories.flybys[id as keyof typeof trajectories.flybys];
     const path = walk(id, 400);
