@@ -1,8 +1,11 @@
 // Mission t -> axis x, and back. Chapter shares set how much of the bar
 // each one takes and sum to 1.
 
+import { ARRIVAL_CLOSEST_T } from "@/scenes/cassini/arrival/lib/arrivalShot";
+import { FLYBYS } from "@/scenes/cassini/data/flybys";
 import { dateMsToT } from "@/scenes/cassini/data/missionDates";
 import { JUMP_TO_TABLEAU, TABLEAUS } from "@/scenes/cassini/data/tableaus";
+import { TOUCHDOWN } from "@/scenes/cassini/lib/huygensDescent";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -116,6 +119,8 @@ export interface Stop {
   label: string;
   /** Where the mark sits on the axis. */
   t: number;
+  /** Mission t of the dated event the tooltip shows. */
+  eventT: number;
   /** Where a click lands. */
   jumpT: number;
   tier: StopTier;
@@ -147,6 +152,13 @@ const STOP_SPECS: {
   },
 ];
 
+const EVENT_T: Record<string, number> = {
+  saturn_arrival: ARRIVAL_CLOSEST_T,
+  titan_huygens: TOUCHDOWN,
+  finale_swing_around: dateMsToT(Date.UTC(2017, 3, 26, 9)),
+  ...Object.fromEntries(FLYBYS.map((f) => [f.tableauId, f.t])),
+};
+
 export const STOPS: Stop[] = STOP_SPECS.map((spec) => {
   const id = JUMP_TO_TABLEAU[spec.jump];
   if (!id) throw new Error(`axisModel: no JUMP_TO_TABLEAU.${spec.jump}`);
@@ -155,6 +167,7 @@ export const STOPS: Stop[] = STOP_SPECS.map((spec) => {
     id,
     label: spec.label,
     t: tab.tStart,
+    eventT: EVENT_T[id] ?? tab.tStart,
     // A hair past tStart keeps getActiveTableau off the previous tableau.
     jumpT: tab.jumpT ?? tab.tStart + 1e-5,
     tier: spec.tier,

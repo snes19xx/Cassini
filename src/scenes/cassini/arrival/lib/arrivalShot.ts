@@ -30,6 +30,10 @@ export const ARRIVAL_SNAP_RATIO = 1.6;
 /** Arrival progress where the approach ends and the departure begins. */
 export const ARRIVAL_REVEAL_P = 0.944789;
 
+/** Mission t of closest approach to Saturn. */
+export const ARRIVAL_CLOSEST_T =
+  ARRIVAL_T_START + ARRIVAL_REVEAL_P * (ARRIVAL_T_END - ARRIVAL_T_START);
+
 /** Arrival progress remapped so the whole approach plays out before the beat. */
 export function arrivalApproachQ(p: number): number {
   return clamp01(p / ARRIVAL_REVEAL_P);

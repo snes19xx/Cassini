@@ -286,7 +286,7 @@ export function Timeline() {
               >
                 {s.label}
                 <span className={styles.tip}>
-                  {s.label} {formatMissionDate(s.t)}
+                  {s.label} {formatMissionDate(s.eventT)}
                 </span>
               </button>
             ))}

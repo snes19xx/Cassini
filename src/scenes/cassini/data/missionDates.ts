@@ -5,25 +5,28 @@
 // Every anchor below is a real dated event; t between two of them
 // interpolates linearly. Anchors stay sorted and increasing in both columns.
 
-import { TERMINAL_T_START } from "./missionConstants";
+import {
+  ARRIVAL_CLOSEST_T,
+  ARRIVAL_T_START,
+} from "../arrival/lib/arrivalShot";
+import { TOUCHDOWN } from "../lib/huygensDescent";
+import { FLYBYS } from "./flybys";
+import { HUYGENS_SEPARATION_T, TERMINAL_T_START } from "./missionConstants";
 
 export const DATE_ANCHORS: [t: number, ms: number][] = [
   [0, Date.UTC(1997, 9, 15)], // launch, Cape Canaveral
-  [0.18, Date.UTC(2004, 6, 1)], // Saturn orbit insertion
-  [0.353, Date.UTC(2005, 0, 14)], // Huygens lands on Titan
-  [0.42, Date.UTC(2005, 6, 14)], // Enceladus plume flyby
-  [0.49, Date.UTC(2007, 8, 10)], // Iapetus at 1,640 km
-  [0.58, Date.UTC(2010, 1, 13)], // Mimas: Herschel imaged
-  [0.745, Date.UTC(2010, 10, 28)], // Rhea: exosphere announced
+  [ARRIVAL_T_START, Date.UTC(2004, 5, 25, 18)], // 4 million km from Saturn
+  [ARRIVAL_CLOSEST_T, Date.UTC(2004, 6, 1, 2, 39)], // closest to Saturn
+  [HUYGENS_SEPARATION_T, Date.UTC(2004, 11, 25, 2)], // Huygens released
+  [TOUCHDOWN, Date.UTC(2005, 0, 14, 11, 38)], // Huygens lands on Titan
+  ...FLYBYS.map((f): [number, number] => [f.t, f.dateMs]),
   [0.81, Date.UTC(2011, 6, 29)], // five-moon quintet, PIA14573
   [0.87, Date.UTC(2015, 2, 25)], // three crescents, PIA18322
-  [0.945, Date.UTC(2017, 3, 26)], // first dive through the gap
+  [0.945, Date.UTC(2016, 10, 30)], // F-ring orbits begin
+  [0.978, Date.UTC(2017, 3, 23, 3, 46)], // apoapse before the first gap dive
   [TERMINAL_T_START, Date.UTC(2017, 8, 15)], // atmospheric entry
   [1, Date.UTC(2017, 8, 15, 11, 55)], // loss of signal
 ];
-
-// No anchor for Tethys and Dione. They are between Mimas and Rhea with no
-// encounter in that stretch.
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 

@@ -1,6 +1,7 @@
 // src/components/InfoPanel/InfoPanel.tsx
 
 import { COMPONENTS } from "@/scenes/cassini/data/components";
+import { SOI_BURN_T_START } from "@/scenes/cassini/data/missionConstants";
 import { stateAt } from "@/scenes/cassini/lib/stateAt";
 import {
   BODY_CONTENT,
@@ -201,7 +202,7 @@ export function InfoPanel() {
   const lightDelaySec = (distanceMkm * 1e6) / 299792;
   const velocityKms = approxVelocity(currentT);
 
-  const isCruise = currentT < 0.337;
+  const isCruise = currentT < SOI_BURN_T_START;
   const isHuygensWindow = currentT >= 0.361 && currentT <= 0.42;
   const isGrandFinale = currentT >= RING_DIVE_T_START;
   const rDive = currentRingDive(currentT);

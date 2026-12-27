@@ -1,11 +1,15 @@
 // Invariants for the compressed axis. A tableau window moving in
 // tableaus.ts shows up here as a gap, an overlap, or a stray label.
 
+import { ARRIVAL_CLOSEST_T } from "@/scenes/cassini/arrival/lib/arrivalShot";
+import { FLYBYS } from "@/scenes/cassini/data/flybys";
+import { HUYGENS_SEPARATION_T } from "@/scenes/cassini/data/missionConstants";
 import {
   DATE_ANCHORS,
   formatMissionDate,
 } from "@/scenes/cassini/data/missionDates";
 import { TABLEAUS } from "@/scenes/cassini/data/tableaus";
+import { TOUCHDOWN } from "@/scenes/cassini/lib/huygensDescent";
 import { describe, expect, it } from "vitest";
 import { CHAPTERS, STOPS, YEARS, axisT, axisX, stopAt } from "./axisModel";
 
@@ -99,8 +103,14 @@ describe("dates", () => {
     expect(formatMissionDate(0.81)).toBe("Jul 29, 2011");
   });
 
-  it("anchor on tableau boundaries", () => {
-    const bounds = new Set(TABLEAUS.flatMap((tb) => [tb.tStart, tb.tEnd]));
+  it("anchor on tableau boundaries or staged events", () => {
+    const bounds = new Set([
+      ...TABLEAUS.flatMap((tb) => [tb.tStart, tb.tEnd]),
+      ...FLYBYS.map((f) => f.t),
+      ARRIVAL_CLOSEST_T,
+      HUYGENS_SEPARATION_T,
+      TOUCHDOWN,
+    ]);
     for (let i = 1; i < DATE_ANCHORS.length; i++) {
       const [t, ms] = DATE_ANCHORS[i]!;
       const [tPrev, msPrev] = DATE_ANCHORS[i - 1]!;
@@ -109,6 +119,29 @@ describe("dates", () => {
       // The last tableau ends past 1 to include impact.
       expect(t === 1 || bounds.has(t), String(t)).toBe(true);
     }
+  });
+
+  it("read the real day at each staged event", () => {
+    expect(formatMissionDate(ARRIVAL_CLOSEST_T)).toBe("Jul 1, 2004");
+    expect(formatMissionDate(HUYGENS_SEPARATION_T)).toBe("Dec 25, 2004");
+    expect(formatMissionDate(TOUCHDOWN)).toBe("Jan 14, 2005");
+    const flybyDays = FLYBYS.map((f) => formatMissionDate(f.t));
+    expect(flybyDays).toEqual([
+      "Jul 14, 2005",
+      "Sep 10, 2007",
+      "Feb 13, 2010",
+      "Aug 14, 2010",
+      "Oct 17, 2010",
+      "Jan 11, 2011",
+    ]);
+  });
+
+  it("show the event day in the timeline tooltips", () => {
+    const day = (id: string) =>
+      formatMissionDate(STOPS.find((s) => s.id === id)!.eventT);
+    expect(day("saturn_arrival")).toBe("Jul 1, 2004");
+    expect(day("titan_huygens")).toBe("Jan 14, 2005");
+    expect(day("finale_swing_around")).toBe("Apr 26, 2017");
   });
 
   it("run forwards", () => {

@@ -44,6 +44,10 @@ export function isOrbitalTableau(id: string): boolean {
 // MissionTimeAdvancer divides by this.
 export const FULL_MISSION_SECONDS = 299.99;
 
+// The orbit insertion burn ends just past closest approach.
+export const SOI_BURN_T_START = 0.3345;
+export const SOI_BURN_T_END = 0.3445;
+
 // Huygens probe separation, Dec 25 2004. Spacecraft model swap, probe stage
 // animation, and label anchors key off this t.
 export const HUYGENS_SEPARATION_T = 0.361177;

@@ -3,6 +3,8 @@
 import {
   DISINTEGRATION_T_START,
   HUYGENS_SEPARATION_T,
+  SOI_BURN_T_END,
+  SOI_BURN_T_START,
 } from "../data/missionConstants";
 import { RING_CROSSING_T_VALUES } from "../data/phases";
 import {
@@ -53,23 +55,23 @@ export function stateAt(t: number): MissionState {
 
   effects.rtgGlow = 8.8 - t * 2.8;
 
-  effects.soiBurn = plateau(t, 0.33, 0.34, 0.005);
+  effects.soiBurn = plateau(t, SOI_BURN_T_START, SOI_BURN_T_END, 0.005);
   if (effects.soiBurn > 0) {
     effects.thrusterBurst = effects.soiBurn * 0.4;
   }
 
   // Realistic propellant: slow continuous drain during science + major burns
-  // SOI (t~0.336): large burn, drops to ~0.68
+  // SOI: large burn, drops to ~0.68
   // Orbital maneuvers: slow drain through mission
   // Grand Finale (t~0.98): nearly depleted
-  if (t <= 0.33) {
-    effects.propellant = 1.0 - t * 0.0455; // slow cruise drain
-  } else if (t <= 0.34) {
-    const soiP = norm(t, 0.33, 0.34);
+  if (t <= SOI_BURN_T_START) {
+    effects.propellant = 1.0 - norm(t, 0, SOI_BURN_T_START) * 0.015; // slow cruise drain
+  } else if (t <= SOI_BURN_T_END) {
+    const soiP = norm(t, SOI_BURN_T_START, SOI_BURN_T_END);
     effects.propellant = 0.985 - soiP * 0.30; // SOI burn: big drop
   } else if (t <= 0.98) {
     // Science orbits: slow continuous drain with slight acceleration near end
-    const sciP = norm(t, 0.34, 0.98);
+    const sciP = norm(t, SOI_BURN_T_END, 0.98);
     effects.propellant = 0.685 - sciP * 0.55 - sciP * sciP * 0.08;
   } else {
     // Grand Finale: last reserves

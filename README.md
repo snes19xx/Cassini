@@ -53,7 +53,7 @@ Because the physical time is very uneven, with seven years of mostly empty trave
 - Saturn's Atmosphere entry: 23.7 seconds.
 - Disintegration and End of Mission: 7.3 seconds.
 
-Dates shown in the UI are linearly interpolated between twelve fixed historical date anchors in `src/scenes/cassini/data/missionDates.ts`.
+Dates shown in the UI are linearly interpolated between seventeen fixed historical date anchors in `src/scenes/cassini/data/missionDates.ts`.
 
 ### Tableau Staging System
 
