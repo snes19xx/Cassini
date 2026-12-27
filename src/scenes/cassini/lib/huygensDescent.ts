@@ -3,7 +3,14 @@
 // The Huygens descent path as a pure function of mission t, read by both the
 // probe model and the camera tracking it.
 
-import { HUYGENS_SEPARATION_T } from "../data/missionConstants";
+import {
+  DESCENT_VIEW_END_T,
+  HUYGENS_SEPARATION_T,
+  TOUCHDOWN,
+} from "../data/missionConstants";
+
+/** Probe reaches Titan. Position is pinned to the origin from here on. */
+export { TOUCHDOWN };
 
 /** Structural target so THREE.Vector3 passes without importing three. */
 export interface Vec3Out {
@@ -14,10 +21,8 @@ export interface Vec3Out {
 
 /** Spring release off the bus. */
 export const SEP_START = HUYGENS_SEPARATION_T;
-/** Probe reaches Titan. Position is pinned to the origin from here on. */
-export const TOUCHDOWN = 0.395;
 /** Opacity hits zero. */
-export const FADE_END = 0.4;
+export const FADE_END = DESCENT_VIEW_END_T;
 
 /** [0,1] across SEP_START..TOUCHDOWN. */
 export function descentProgress(t: number): number {

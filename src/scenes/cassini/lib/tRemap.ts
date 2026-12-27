@@ -5,6 +5,11 @@
 // Wall-clock budget at 1x, seconds per segment:
 //   CRUISE               0.0      -> 0.180      4.3
 //   SATURN ORBIT INS.    0.180    -> 0.353     35.7   (30.7 approach + 5.0 fling)
+//   HUYGENS RELEASE      0.353    -> 0.3653     7.4
+//   HUYGENS DESCENT      0.3653   -> 0.395     20.0
+//   ON THE SURFACE       0.395    -> 0.4        4.0
+//   BACK TO TITAN        0.4      -> 0.42       4.0
+//   ICY MOONS            0.42     -> 0.810     90.6
 //   FAMILY PORTRAIT      0.810    -> 0.870     12.4
 //   THREE CRESCENTS      0.870    -> 0.945     13.0
 //   SWING AROUND         0.945    -> 0.978     31.0
@@ -16,42 +21,46 @@
 // lands on the same T+ seconds.
 
 import {
+  DESCENT_VIEW_END_T,
+  DESCENT_VIEW_T,
   DISINTEGRATION_T_START,
   TERMINAL_T_START,
+  TOUCHDOWN,
 } from "../data/missionConstants";
 
 export const REMAP_POINTS: [number, number][] = [
   [0.000000, 0.000000],
-  [0.180000, 0.014218],  // Cruise/arrival boundary, 4.3s cruise
-  [0.253196, 0.057368],  // Camera Test (Oct 2002)
-  [0.336770, 0.106633],  // Saturn Orbit Insertion
-  [0.352000, 0.129523],
-  [0.353000, 0.133337],  // Arrival/titan_huygens boundary
-  [0.364000, 0.155338],
-  [0.380000, 0.175340],
-  [0.389000, 0.187339],
-  [0.421000, 0.207339],
-  [0.440000, 0.227340],
-  [0.447560, 0.239340],
-  [0.497000, 0.263342],
-  [0.501000, 0.274494],
-  [0.522000, 0.288433],
-  [0.551000, 0.305161],
-  [0.593402, 0.324677],
-  [0.619000, 0.344678],
-  [0.637000, 0.364679],
-  [0.659000, 0.384679],
-  [0.687000, 0.408680],
-  [0.699000, 0.432682],
-  [0.722000, 0.452682],
-  [0.739519, 0.468681],
-  [0.791065, 0.492684],
-  [0.810000, 0.508683],  // FAMILY PORTRAIT start
-  [0.870000, 0.550051],  // THREE CRESCENTS start
-  [0.945000, 0.593386],  // SWING AROUND start
-  [0.978000, 0.696689],  // RING DIVE start
-  [TERMINAL_T_START, 0.896696],       // SATURN'S ATMOSPHERE start
-  [DISINTEGRATION_T_START, 0.975699], // END OF MISSION start
+  [0.180000, 0.013611],  // Cruise/arrival boundary, 4.3s cruise
+  [0.253196, 0.054920],  // Camera Test (Oct 2002)
+  [0.336770, 0.102083],  // Saturn Orbit Insertion
+  [0.352000, 0.123997],
+  [0.353000, 0.127648],  // Arrival/titan_huygens boundary
+  [DESCENT_VIEW_T, 0.151199],
+  [TOUCHDOWN, 0.215024],
+  [DESCENT_VIEW_END_T, 0.227789],
+  [0.420000, 0.240554],  // ENCELADUS start
+  [0.421000, 0.241152],
+  [0.440000, 0.260299],
+  [0.447560, 0.271787],
+  [0.497000, 0.294765],
+  [0.501000, 0.305442],
+  [0.522000, 0.318786],
+  [0.551000, 0.334800],
+  [0.593402, 0.353483],
+  [0.619000, 0.372631],
+  [0.637000, 0.391779],
+  [0.659000, 0.410925],
+  [0.687000, 0.433902],
+  [0.699000, 0.456880],
+  [0.722000, 0.476027],
+  [0.739519, 0.491343],
+  [0.791065, 0.514322],
+  [0.810000, 0.529639],  // FAMILY PORTRAIT start
+  [0.870000, 0.569242],  // THREE CRESCENTS start
+  [0.945000, 0.610728],  // SWING AROUND start
+  [0.978000, 0.709623],  // RING DIVE start
+  [TERMINAL_T_START, 0.901096],       // SATURN'S ATMOSPHERE start
+  [DISINTEGRATION_T_START, 0.976729], // END OF MISSION start
   [1.000000, 1.000000],  // Signal lost / impact
 ];
 

@@ -11,14 +11,21 @@ import {
 } from "../arrival/lib/arrivalShot";
 import { TOUCHDOWN } from "../lib/huygensDescent";
 import { FLYBYS } from "./flybys";
-import { HUYGENS_SEPARATION_T, TERMINAL_T_START } from "./missionConstants";
+import {
+  DESCENT_VIEW_END_T,
+  DESCENT_VIEW_T,
+  HUYGENS_SEPARATION_T,
+  TERMINAL_T_START,
+} from "./missionConstants";
 
 export const DATE_ANCHORS: [t: number, ms: number][] = [
   [0, Date.UTC(1997, 9, 15)], // launch, Cape Canaveral
   [ARRIVAL_T_START, Date.UTC(2004, 5, 25, 18)], // 4 million km from Saturn
   [ARRIVAL_CLOSEST_T, Date.UTC(2004, 6, 1, 2, 39)], // closest to Saturn
   [HUYGENS_SEPARATION_T, Date.UTC(2004, 11, 25, 2)], // Huygens released
+  [DESCENT_VIEW_T, Date.UTC(2005, 0, 14, 9, 10)], // Huygens opens its parachute
   [TOUCHDOWN, Date.UTC(2005, 0, 14, 11, 38)], // Huygens lands on Titan
+  [DESCENT_VIEW_END_T, Date.UTC(2005, 0, 14, 12, 50)], // Cassini sets, link lost
   ...FLYBYS.map((f): [number, number] => [f.t, f.dateMs]),
   [0.81, Date.UTC(2011, 6, 29)], // five-moon quintet, PIA14573
   [0.87, Date.UTC(2015, 2, 25)], // three crescents, PIA18322
